@@ -185,6 +185,7 @@ internal sealed class UiStrings
 
     internal bool IsKorean => ReferenceEquals(this, Korean);
     internal string DictionaryReason => IsKorean ? "교정 사전에 등록된 표현입니다." : "This expression is in the correction dictionary.";
+    internal string DictionaryKind => IsKorean ? "교정 사전" : "Correction dictionary";
     internal string OtherKind => IsKorean ? "기타" : "Other";
 
     internal string ReasonHeading => ReferenceEquals(this, Korean) ? "제안 사유" : "Suggestion details";

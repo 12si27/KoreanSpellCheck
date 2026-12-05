@@ -117,6 +117,8 @@ public partial class PreviewWindow : Window
         Resources["SpacingChipForeground"] = new SolidColorBrush(Color.Parse(dark ? "#5FC6D8" : "#006B7D"));
         Resources["SpellingChipBackground"] = new SolidColorBrush(Color.FromArgb(0x20, 0xE8, 0xB0, 0x4C));
         Resources["SpacingChipBackground"] = new SolidColorBrush(Color.FromArgb(0x20, 0x5F, 0xC6, 0xD8));
+        Resources["DictionaryChipForeground"] = new SolidColorBrush(Color.Parse(dark ? "#D0B1FF" : "#634499"));
+        Resources["DictionaryChipBackground"] = new SolidColorBrush(Color.FromArgb(0x20, 0xAF, 0x82, 0xE7));
         _beforeHighlight = new SolidColorBrush(Color.Parse(dark ? "#663B3D" : "#FFDEDD"));
         _afterHighlight = new SolidColorBrush(Color.Parse(dark ? "#2D5A43" : "#D6F1DB"));
 
@@ -435,13 +437,19 @@ public partial class PreviewWindow : Window
         }, 1);
 
         var kind = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 4, 0, 4) };
-        foreach (var category in _spacingFirst ? new[] { IssueKind.Spacing, IssueKind.Spelling, IssueKind.Other } : new[] { IssueKind.Spelling, IssueKind.Spacing, IssueKind.Other })
+        var categories = _spacingFirst
+            ? new[] { "spacing", "spelling", "dictionary", "other" }
+            : new[] { "spelling", "spacing", "dictionary", "other" };
+        foreach (var category in categories)
         {
-            if (row.Suggestions.Any(item => item.Candidate.Kind == category))
-                kind.Children.Add(category == IssueKind.Spelling
-                    ? MakeKindChip(_strings.SpellingKind, "mdi-spellcheck", "Spelling")
-                    : category == IssueKind.Spacing ? MakeKindChip(_strings.SpacingKind, "mdi-keyboard-space", "Spacing")
-                    : MakeKindChip(_strings.OtherKind, "mdi-pencil", "Spacing"));
+            if (!row.MatchesFilter(category)) continue;
+            kind.Children.Add(category switch
+            {
+                "spelling" => MakeKindChip(_strings.SpellingKind, "mdi-spellcheck", "Spelling"),
+                "spacing" => MakeKindChip(_strings.SpacingKind, "mdi-keyboard-space", "Spacing"),
+                "dictionary" => MakeKindChip(_strings.DictionaryKind, "mdi-book-open-variant", "Dictionary"),
+                _ => MakeKindChip(_strings.OtherKind, "mdi-pencil", "Spacing"),
+            });
         }
         Grid.SetColumn(kind, 2);
         grid.Children.Add(kind);
@@ -699,12 +707,13 @@ public partial class PreviewWindow : Window
             FilterBar.Children.Remove(first);
             FilterBar.Children.Insert(1, first);
         }
+        var dictionaryCount = _rows.Count(row => row.MatchesFilter("dictionary"));
+        FilterDictionary.IsVisible = dictionaryCount > 0;
+        if (!FilterDictionary.IsVisible && _filter == "dictionary") _filter = "all";
         SetFilterButton(FilterAll, "all", _strings.FilterAll, null, null, _rows.Count);
         SetFilterButton(FilterSpelling, "spelling", _strings.SpellingKind, "mdi-spellcheck", "Spelling", _rows.Count(row => row.MatchesFilter("spelling")));
         SetFilterButton(FilterSpacing, "spacing", _strings.SpacingKind, "mdi-keyboard-space", "Spacing", _rows.Count(row => row.MatchesFilter("spacing")));
-        FilterOther.IsVisible = _rows.Any(row => row.MatchesFilter("other"));
-        SetFilterButton(FilterOther, "other", _strings.OtherKind, "mdi-pencil", "Spacing", _rows.Count(row => row.MatchesFilter("other")));
-        if (!FilterOther.IsVisible && _filter == "other") { _filter = "all"; FilterAll.Classes.Set("active", true); }
+        SetFilterButton(FilterDictionary, "dictionary", _strings.DictionaryKind, "mdi-book-open-variant", "Dictionary", dictionaryCount);
     }
 
     private void SetFilterButton(Button button, string filter, string label, string? icon, string? palette, int count)
@@ -785,15 +794,24 @@ internal sealed class SuggestionRow(
     internal string EditorText => SubtitleLineBreakPattern.Replace(EditedText ?? SuggestedText, "\n");
     internal string? EditedText { get; private set; }
 
-    internal string Kind => string.Join(", ", suggestions.Select(item => item.Candidate.Kind).Distinct().Select(kind => kind switch
-    { IssueKind.Spelling => strings.SpellingKind, IssueKind.Spacing => strings.SpacingKind, _ => strings.OtherKind }));
+    internal string Kind => string.Join(", ", suggestions.Select(item => Category(item.Candidate)).Distinct()
+        .Select(category => category switch
+        {
+            "spelling" => strings.SpellingKind,
+            "spacing" => strings.SpacingKind,
+            "dictionary" => strings.DictionaryKind,
+            _ => strings.OtherKind,
+        }));
 
-    internal bool MatchesFilter(string filter) => filter switch
+    internal bool MatchesFilter(string filter) =>
+        filter == "all" || suggestions.Any(item => Category(item.Candidate) == filter);
+
+    private static string Category(Candidate candidate) => candidate.Kind switch
     {
-        "spelling" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Spelling),
-        "spacing" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Spacing),
-        "other" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Other),
-        _ => true,
+        IssueKind.Spelling => "spelling",
+        IssueKind.Spacing => "spacing",
+        IssueKind.Other when candidate.Reason == SuggestionReason.Dictionary => "dictionary",
+        _ => "other",
     };
 
     internal static bool SpacingFirst(IReadOnlyCollection<SuggestionRow> rows) =>

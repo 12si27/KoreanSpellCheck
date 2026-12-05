@@ -93,6 +93,24 @@ public sealed class SpellCheckTests
         Assert.True(spelling.MatchesFilter("all"));
     }
 
+    [Theory]
+    [InlineData((int)IssueKind.Other, (int)SuggestionReason.Dictionary, "dictionary", "교정 사전")]
+    [InlineData((int)IssueKind.Other, (int)SuggestionReason.Typo, "other", "기타")]
+    [InlineData((int)IssueKind.Spelling, (int)SuggestionReason.Dictionary, "spelling", "맞춤법·오타")]
+    [InlineData((int)IssueKind.Spacing, (int)SuggestionReason.Dictionary, "spacing", "띄어쓰기")]
+    public void OnlyDictionaryOtherSuggestionsUseTheDictionaryCategory(
+        int kind, int reason, string filter, string label)
+    {
+        var range = new TextRange(0, 2);
+        var suggestion = new Suggestion(new Candidate("test", (IssueKind)kind, range, "며칠", (SuggestionReason)reason),
+            new SourceRange(0, range), "몇일");
+        var row = new SuggestionRow(0, "몇일", [suggestion], "SubRip", UiStrings.For("ko"), () => { });
+
+        Assert.Equal(label, row.Kind);
+        Assert.True(row.MatchesFilter(filter));
+        Assert.Equal(filter == "dictionary", row.MatchesFilter("dictionary"));
+    }
+
     [Fact]
     public void EditedPreviewKeepsOrRecalculatesHighlights()
     {

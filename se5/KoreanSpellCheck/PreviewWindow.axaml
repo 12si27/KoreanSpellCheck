@@ -145,7 +145,7 @@ Title="Korean Spell Check"
                         <Button x:Name="FilterAll" Classes="filter-chip active" Tag="all" Click="OnFilter" />
                         <Button x:Name="FilterSpelling" Classes="filter-chip" Tag="spelling" Click="OnFilter" />
                         <Button x:Name="FilterSpacing" Classes="filter-chip" Tag="spacing" Click="OnFilter" />
-                        <Button x:Name="FilterOther" Classes="filter-chip" Tag="other" Click="OnFilter" />
+                        <Button x:Name="FilterDictionary" Classes="filter-chip" Tag="dictionary" Click="OnFilter" />
                     </StackPanel>
                     <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16" Margin="0,10,0,0">
                         <ToggleButton x:Name="ExcludeAmbiguous" Classes="filter-option" Theme="{x:Null}" Click="OnExcludeAmbiguous" />

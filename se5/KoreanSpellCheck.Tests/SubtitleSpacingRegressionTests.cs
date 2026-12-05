@@ -252,6 +252,26 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("걱장마", "걱정 마", "Spelling")]
+    [InlineData("걱정마", "걱정 마", "Spacing")]
+    [InlineData("내꺼야", "내 거야", "Spelling")]
+    public void BundledSubtitleRulesCorrectWholeExpressions(string original, string expected, string kind)
+    {
+        var defaults = CorrectionDictionary.Defaults();
+        var result = Assert.Single(CorrectionDictionary.Apply(original, [], [], defaults));
+        Assert.Equal(expected, result.Replacement);
+        Assert.Equal(kind, result.Kind.ToString());
+        Assert.Empty(CorrectionDictionary.Apply(expected, [], [], defaults));
+    }
+
+    [Fact]
+    public void BundledRulesDoNotGloballyReplaceEyoOrKkeo()
+    {
+        foreach (var text in new[] { "아니에요", "집에요", "불을 꺼야 해", "내꺼야말로" })
+            Assert.Empty(CorrectionDictionary.Apply(text, [], [], CorrectionDictionary.Defaults()));
+    }
+
+    [Theory]
     [InlineData("다시한번", "다시 한번")]
     [InlineData("더이상", "더 이상")]
     [InlineData("전부다", "전부 다")]

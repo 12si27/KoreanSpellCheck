@@ -755,5 +755,26 @@
     "Replacement": "전부 다",
     "Kind": "Spacing",
     "Reason": "‘전부’와 ‘다’는 별개의 단어이므로 띄어 씁니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "걱장마",
+    "Replacement": "걱정 마",
+    "Kind": "Spelling",
+    "Reason": "‘걱장’은 ‘걱정’으로 고치고 ‘마’와는 띄어 씁니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "걱정마",
+    "Replacement": "걱정 마",
+    "Kind": "Spacing",
+    "Reason": "‘걱정’과 ‘마’는 별개의 단어이므로 띄어 씁니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "내꺼야",
+    "Replacement": "내 거야",
+    "Kind": "Spelling",
+    "Reason": "소유를 나타내는 ‘내 거야’로 적습니다."
   }
 ]

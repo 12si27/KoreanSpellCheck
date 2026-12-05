@@ -49,6 +49,7 @@ internal static partial class KiwiCandidates
 
             var original = text.Substring(token.Start, token.Length);
             if (original != token.Form && original.All(IsHangul) &&
+                !IsInterruptedSyllable(text, token) &&
                 // Don't let an uncertain particle correction change its grammatical role.
                 (token.Tag != "JKG" || original is not ("이" or "가" or "을" or "를" or "은" or "는")))
             {
@@ -57,6 +58,13 @@ internal static partial class KiwiCandidates
             }
         }
     }
+
+    // A standalone syllable before an ellipsis may be the beginning of an
+    // interrupted word, rather than a misspelling (e.g. "꿰...").
+    private static bool IsInterruptedSyllable(string text, Morpheme token) =>
+        token.Length == 1 && (token.Start == 0 || !char.IsLetterOrDigit(text[token.Start - 1])) &&
+        (text.AsSpan(token.End).StartsWith("...", StringComparison.Ordinal) ||
+         text.AsSpan(token.End).StartsWith("…", StringComparison.Ordinal));
 
     // Projection only: confidence filtering is independent of whitespace alignment.
     internal static IEnumerable<Candidate> Spacing(string text, string spaced)
@@ -176,6 +184,64 @@ internal static partial class KiwiCandidates
         adverb is { Tag: "MAG", Form: "안", TypoCost: 0 } &&
         IsPredicate(predicate) && predicate.Form != "되";
 
+    // A physical subtitle line may end an utterance even if another line in
+    // the same cue biases the morphology toward a continuation.
+    private static bool IsAtUtteranceEnd(AnalysisText analysis, int end)
+    {
+        var trailing = analysis.Text.AsSpan(end).TrimStart();
+        return trailing.IsEmpty || char.IsPunctuation(trailing[0]) ||
+            analysis.LineBeforeBreak(end) is not null;
+    }
+
+    // These are ambiguity signals, not unconditional spelling rules. Keep
+    // the suggestions available when the user explicitly includes ambiguous ones.
+    internal static bool IsRiskyJoinedBoundary(AnalysisText analysis, IReadOnlyList<Morpheme> tokens,
+        Candidate candidate)
+    {
+        var text = analysis.Text;
+        var boundary = candidate.Range.Start;
+        if (candidate.Kind != IssueKind.Spacing || candidate.Range.Length != 0 ||
+            candidate.Replacement != " " || boundary <= 0 || boundary >= text.Length)
+            return false;
+
+        var left = tokens.LastOrDefault(token => token.End == boundary && token.Length > 0);
+        var right = tokens.FirstOrDefault(token => token.Start == boundary && token.Length > 0);
+        if (left is null || right is null) return false;
+
+        if (left.Tag == "ETM" && right.Tag == "NNB" &&
+            (right.Form is "거" or "것" or "걸" or "게") && (text[boundary] is '걸' or '게'))
+        {
+            var end = boundary + 1;
+            if (end < text.Length && text[end] == '요') end++;
+            if (IsAtUtteranceEnd(analysis, end)) return true;
+        }
+
+        if (left is { Tag: "EC" or "EF", Form: "고" } && right.Form == "말" &&
+            text.AsSpan(boundary).StartsWith("말고", StringComparison.Ordinal) &&
+            IsAtUtteranceEnd(analysis, boundary + 2))
+            return true;
+
+        // Kiwi can split the dialectal noun 할망 as 하 + ㄹ + 망, even
+        // in a name it has never seen as a proper noun.
+        if (left.Tag == "ETM" && right is { Tag: "NNG", Form: "망" } && text[boundary - 1] == '할')
+            return true;
+
+        // -을 만하다 may be written together; splitting only before 만
+        // can also leave an existing erroneous space before 하다 untouched.
+        if (left.Tag == "ETM" && right is { Tag: "NNB", Form: "만" } &&
+            tokens.Any(token => token.Form == "하" && token.Start >= right.End &&
+                token.Start < text.Length &&
+                text.AsSpan(right.End, token.Start - right.End).IndexOfAnyExcept(' ') < 0))
+            return true;
+
+        // A connective vowel followed by another predicate can be a compound
+        // verb even if no intact analysis appears in the model's top N. Keep
+        // clear non-auxiliary 보이다 constructions (멋져 보이다, 그래 보여).
+        return candidate.Reason == SuggestionReason.WordBoundary &&
+            left is { Tag: "EC", Form: "아" or "어" or "여" } &&
+            IsPredicate(right) && right.Form != "보이";
+    }
+
     private static bool IsReliableSpacing(string text, IReadOnlyList<Morpheme> tokens, Candidate candidate)
     {
         var gap = candidate.Range;
@@ -204,6 +270,19 @@ internal static partial class KiwiCandidates
         {
             return false;
         }
+
+        // Preserve the established compound 얹혀살다, including inflections
+        // such as 얹혀사는 and 얹혀살았다, even when Kiwi splits it.
+        if (left is { Tag: "EC", Form: "어" } && IsPredicate(right) &&
+            (right.Form is "사" or "살") &&
+            text.AsSpan(0, gap.Start).EndsWith("얹혀", StringComparison.Ordinal))
+            return false;
+
+        // 다시 한번 is conventionally written with 한번 joined. Do not
+        // turn 다시한번 into 다시한 번; the dictionary can fix the other gap.
+        if (left is { Tag: "MM", Form: "한" } && right.Form == "번" &&
+            text.AsSpan(0, left.Start).TrimEnd().EndsWith("다시", StringComparison.Ordinal))
+            return false;
 
         // Protect valid fused demonstratives, and don't mask a spelling error
         // with a misleading insertion (such as '몇 일' or '왠 일').

@@ -24,3 +24,5 @@ jobs:
           python3 -m json.tool se5/KoreanSpellCheck/plugin.json > /dev/null
       - name: Build plugin
         run: dotnet build se5/KoreanSpellCheck/KoreanSpellCheck.csproj -c Release
+      - name: Run unit tests
+        run: dotnet test se5/KoreanSpellCheck.Tests/KoreanSpellCheck.Tests.csproj -c Release

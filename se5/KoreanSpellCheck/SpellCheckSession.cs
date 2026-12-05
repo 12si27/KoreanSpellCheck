@@ -217,6 +217,12 @@ internal sealed class SpellCheckSession
                 token.Start < relativeBoundary && token.End > relativeBoundary && token.Tag is "EC" or "EF");
         });
 
+        // Local subtitle/lexical ambiguity can survive even when every top-N
+        // analysis agrees on the split. Do not trust the whole-cue score alone.
+        ambiguousBoundaries.UnionWith(filtered.Where(candidate =>
+            KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate))
+            .Select(candidate => candidate.Range.Start));
+
         // Names recognized in another cue are evidence for keeping the spelling,
         // but the same surface form can also be an ordinary phrase here.
         ambiguousBoundaries.UnionWith(filtered.Where(candidate =>

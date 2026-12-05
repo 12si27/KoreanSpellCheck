@@ -466,6 +466,33 @@ public sealed class KiwiIntegrationTests
             response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
     }
 
+    [KiwiFact]
+    public void FiltersRiskySubtitleBoundariesWhileKeepingReliableCorrections()
+    {
+        (string Original, string Expected)[] examples =
+        [
+            ("안좋고말고", "안 좋고말고"),
+            ("기쁠 뿐인걸", "기쁠 뿐인걸"),
+            ("얹혀사는", "얹혀사는"),
+            ("있고말고", "있고말고"),
+            ("말 그대로 꿰...", "말 그대로 꿰..."),
+            ("멋져보이더라.", "멋져 보이더라."),
+            ("밥을 먹고갔다.", "밥을 먹고 갔다."),
+            ("다시한번 고마워.", "다시 한번 고마워."),
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = examples.Select(example => new PluginParagraph { Text = example.Original }).ToList(),
+            },
+        });
+
+        var response = session.Apply(session.Check(default, dictionary: CorrectionDictionary.Defaults()));
+        Assert.Equal(examples.Select(example => example.Expected),
+            response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
+    }
+
     private sealed class KiwiFactAttribute : FactAttribute
     {
         public KiwiFactAttribute()

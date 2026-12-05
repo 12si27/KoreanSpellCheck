@@ -734,5 +734,26 @@
     "Kind": "Spelling",
     "Reason": "자판 입력 오류로 보이는 ‘뵜’을 ‘뵀’으로 고칩니다.",
     "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "다시한번",
+    "Replacement": "다시 한번",
+    "Kind": "Spacing",
+    "Reason": "‘다시 한번’의 ‘한번’은 붙여 쓰고 ‘다시’와는 띄어 씁니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "더이상",
+    "Replacement": "더 이상",
+    "Kind": "Spacing",
+    "Reason": "‘더’와 ‘이상’은 별개의 단어이므로 띄어 씁니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "전부다",
+    "Replacement": "전부 다",
+    "Kind": "Spacing",
+    "Reason": "‘전부’와 ‘다’는 별개의 단어이므로 띄어 씁니다."
   }
 ]

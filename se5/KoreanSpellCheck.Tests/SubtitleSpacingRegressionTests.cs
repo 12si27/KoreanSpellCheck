@@ -1,0 +1,115 @@
+namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
+
+public sealed class SubtitleSpacingRegressionTests
+{
+    [Fact]
+    public void PreservesCompoundButStillSeparatesDependentNoun()
+    {
+        const string text = "얹혀사는건";
+        Morpheme[] tokens =
+        [
+            new(0, 2, "얹히", "VV", 0),
+            new(1, 1, "어", "EC", 0),
+            new(2, 1, "사", "VV", 0),
+            new(3, 1, "는", "ETM", 0),
+            new(4, 1, "거", "NNB", 0),
+            new(4, 1, "ᆫ", "JX", 0),
+        ];
+        var suggestion = Assert.Single(KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.Spacing(text, "얹혀 사는 건")));
+        Assert.Equal(4, suggestion.Range.Start);
+        Assert.Equal(SuggestionReason.EndingNoun, suggestion.Reason);
+    }
+
+    [Theory]
+    [InlineData("다시한번", 2)]
+    [InlineData("다시 한번", 3)]
+    [InlineData("또다시 한번", 4)]
+    public void DoesNotSplitOnceAfterDasi(string text, int start)
+    {
+        Morpheme[] tokens = [new(start, 1, "한", "MM", 0), new(start + 1, 1, "번", "NNB", 0)];
+        Assert.Empty(KiwiCandidates.Filter(text, tokens,
+            [new("kiwi.spacing", IssueKind.Spacing, new(start + 1, 0), " ")]));
+    }
+
+    [Fact]
+    public void StillSeparatesExplicitCount()
+    {
+        Morpheme[] tokens = [new(0, 1, "한", "MM", 0), new(1, 1, "번", "NNB", 0)];
+        Assert.Single(KiwiCandidates.Filter("한번 쳐", tokens,
+            KiwiCandidates.Spacing("한번 쳐", "한 번 쳐")));
+    }
+
+    [Theory]
+    [InlineData("기쁠 뿐인|걸", "ᆫ", "ETM", "거", "NNB", true)]
+    [InlineData("할|게.", "ᆯ", "ETM", "것", "NNB", true)]
+    [InlineData("갈|걸요?", "ᆯ", "ETM", "거", "NNB", true)]
+    [InlineData("그가 말한|걸 알아.", "ᆫ", "ETM", "거", "NNB", false)]
+    [InlineData("할|게\n그다음은 네 차례야.", "ᆯ", "ETM", "것", "NNB", true)]
+    [InlineData("있고|말고\n다음 이야기", "고", "EC", "말", "VV", true)]
+    [InlineData("안좋고|말고!", "고", "EC", "말", "VV", true)]
+    [InlineData("먹고|말고는 네 자유야.", "고", "EC", "말", "VV", false)]
+    [InlineData("동굴할|망을 봤어.", "ᆯ", "ETM", "망", "NNG", true)]
+    [InlineData("멋져|보이더라.", "어", "EC", "보이", "VV", false)]
+    [InlineData("그래|보여?", "어", "EC", "보이", "VV", false)]
+    [InlineData("되돌려|보내다", "어", "EC", "보내", "VV", true)]
+    [InlineData("껴|앉은 모습", "어", "EC", "앉", "VV", true)]
+    [InlineData("먹고|갔다.", "고", "EC", "가", "VV", false)]
+    [InlineData("꿈에서|본", "에서", "JKB", "보", "VV", false)]
+    public void ProtectsRiskyBoundariesWithoutSuppressingSafeOnes(string marked,
+        string leftForm, string leftTag, string rightForm, string rightTag, bool expected)
+    {
+        var boundary = Assert.Single(AnalysisText.FromCue(0, marked)).Text.IndexOf('|');
+        var analysis = Assert.Single(AnalysisText.FromCue(0, marked.Replace("|", "")));
+        Morpheme[] tokens =
+        [
+            new(boundary - 1, 1, leftForm, leftTag, 0),
+            new(boundary, 1, rightForm, rightTag, 0),
+        ];
+        var candidate = new Candidate("kiwi.spacing", IssueKind.Spacing, new(boundary, 0), " ",
+            leftTag == "ETM" ? SuggestionReason.EndingNoun : SuggestionReason.WordBoundary);
+        Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
+    [Theory]
+    [InlineData("할만하다", 2)]
+    [InlineData("할만 하다", 3)]
+    public void TreatsIncompleteManhadaSplitAsAmbiguous(string text, int haStart)
+    {
+        var analysis = Assert.Single(AnalysisText.FromCue(0, text));
+        Morpheme[] tokens = [new(0, 1, "ᆯ", "ETM", 0), new(1, 1, "만", "NNB", 0),
+            new(haStart, 1, "하", "VV", 0)];
+        var candidate = new Candidate("kiwi.spacing", IssueKind.Spacing, new(1, 0), " ",
+            SuggestionReason.EndingNoun);
+        Assert.True(KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
+    [Theory]
+    [InlineData("꿰...")]
+    [InlineData("꿰…")]
+    [InlineData("말 그대로 꿰...")]
+    public void PreservesSingleSyllableInterruptedByEllipsis(string text)
+    {
+        var token = new Morpheme(text.IndexOf('꿰'), 1, "꽤", "MAG", 1);
+        Assert.Empty(KiwiCandidates.Typos(text, [token]));
+    }
+
+    [Fact]
+    public void StillCorrectsOrdinaryTyposBeforeEllipsis()
+    {
+        Assert.Single(KiwiCandidates.Typos("그떄...", [new Morpheme(0, 2, "그때", "NNG", 1)]));
+        Assert.Single(KiwiCandidates.Typos("꿰 많아", [new Morpheme(0, 1, "꽤", "MAG", 1)]));
+    }
+
+    [Theory]
+    [InlineData("다시한번", "다시 한번")]
+    [InlineData("더이상", "더 이상")]
+    [InlineData("전부다", "전부 다")]
+    public void BundledSpacingRulesCorrectReliableExpressions(string original, string expected)
+    {
+        var result = Assert.Single(CorrectionDictionary.Apply(original, [], [], CorrectionDictionary.Defaults()));
+        Assert.Equal(IssueKind.Spacing, result.Kind);
+        Assert.Equal(expected, result.Replacement);
+        Assert.Empty(CorrectionDictionary.Apply(expected, [], [], CorrectionDictionary.Defaults()));
+    }
+}

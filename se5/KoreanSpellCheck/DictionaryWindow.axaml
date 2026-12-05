@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.DictionaryWindow"
+        Width="760" Height="590" MinWidth="650" MinHeight="500" WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="Button">
+            <Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="15,5"/>
+            <Setter Property="CornerRadius" Value="5"/><Setter Property="Background" Value="{DynamicResource ReviewButton}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewFieldBorder}"/><Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewHover}"/></Style>
+        <Style Selector="Button.active /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewAccentSoft}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}"/></Style>
+        <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewAccent}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}"/><Setter Property="Foreground" Value="{DynamicResource ReviewOnAccent}"/></Style>
+        <Style Selector="TextBox"><Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="9,6"/><Setter Property="CornerRadius" Value="5"/><Setter Property="Background" Value="{DynamicResource ReviewSurface}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewFieldBorder}"/><Setter Property="BorderThickness" Value="1"/></Style>
+        <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewSelected}"/></Style>
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewHover}"/></Style>
+        <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,5"/></Style>
+    </Window.Styles>
+    <Grid RowDefinitions="Auto,*,Auto" Margin="18,16,18,14">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel><TextBlock x:Name="Heading" FontSize="19" FontWeight="SemiBold"/><TextBlock x:Name="Description" FontSize="12" Foreground="{DynamicResource ReviewMuted}" Margin="0,3,0,0"/></StackPanel>
+            <Button Grid.Column="1" Margin="0,0,8,0" x:Name="NewButton" Click="OnNew"/><Button Grid.Column="2" x:Name="DeleteButton" Click="OnDelete"/>
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="2*,3*" Margin="0,12">
+            <Border Background="{DynamicResource ReviewSurface}" BorderBrush="{DynamicResource ReviewFieldBorder}" BorderThickness="1" CornerRadius="7" ClipToBounds="True">
+                <ListBox x:Name="Entries" Background="Transparent" BorderThickness="0" Padding="0" SelectionChanged="OnSelect"/>
+            </Border>
+            <Border Grid.Column="1" Margin="14,0,0,0" Background="{DynamicResource ReviewSurface}" BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="7" Padding="16">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12">
+                        <StackPanel><TextBlock x:Name="ActionLabel" Classes="label"/><StackPanel Orientation="Horizontal" Spacing="6"><Button x:Name="ExcludeButton" Click="OnExclude"/><Button x:Name="ReplaceButton" Click="OnReplace"/></StackPanel></StackPanel>
+                        <StackPanel><TextBlock x:Name="TargetLabel" Classes="label"/><TextBox x:Name="Target"/></StackPanel>
+                        <StackPanel x:Name="ReplacementFields" Spacing="12">
+                            <StackPanel><TextBlock x:Name="ReplacementLabel" Classes="label"/><TextBox x:Name="Replacement"/></StackPanel>
+                            <StackPanel><TextBlock x:Name="KindLabel" Classes="label"/><WrapPanel><Button x:Name="SpellingButton" Margin="0,0,6,4" Click="OnSpelling"/><Button x:Name="SpacingButton" Margin="0,0,6,4" Click="OnSpacing"/><Button x:Name="OtherButton" Margin="0,0,6,4" Click="OnOther"/></WrapPanel></StackPanel>
+                            <StackPanel><TextBlock x:Name="ReasonLabel" Classes="label"/><TextBox x:Name="Reason" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="65"/></StackPanel>
+                        </StackPanel>
+                        <TextBlock x:Name="Error" Foreground="#D9534F" TextWrapping="Wrap"/>
+                        <Button x:Name="SaveEntryButton" Classes="accent" HorizontalAlignment="Right" Click="OnSaveEntry"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
+            <TextBlock x:Name="Hint" Foreground="{DynamicResource ReviewMuted}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Button Grid.Column="1" Margin="0,0,8,0" x:Name="CancelButton" Click="OnCancel"/>
+            <Button Grid.Column="2" x:Name="DoneButton" Classes="accent" Click="OnDone"/>
+        </Grid>
+    </Grid>
+</Window>

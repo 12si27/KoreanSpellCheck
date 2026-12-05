@@ -183,6 +183,10 @@ internal sealed class UiStrings
         _ => "A space is suggested between the analyzed morphemes.",
     };
 
+    internal bool IsKorean => ReferenceEquals(this, Korean);
+    internal string DictionaryReason => IsKorean ? "교정 사전에 등록된 표현입니다." : "This expression is in the correction dictionary.";
+    internal string OtherKind => IsKorean ? "기타" : "Other";
+
     internal string ReasonHeading => ReferenceEquals(this, Korean) ? "제안 사유" : "Suggestion details";
     internal string OriginalSuggestionsNote => ReferenceEquals(this, Korean)
         ? "직접 수정하기 전 제안 기준" : "Based on the original suggestions";

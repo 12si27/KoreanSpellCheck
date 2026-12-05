@@ -65,6 +65,7 @@ internal sealed record WindowPlacement(int X, int Y, double Width, double Height
 internal sealed class CheckPreferences
 {
     public bool ExcludeAmbiguous { get; set; } = true;
+    public bool ApplyDictionary { get; set; } = true;
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

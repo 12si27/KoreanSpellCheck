@@ -58,7 +58,7 @@ internal sealed class SpellCheckSession
         return hasLetters;
     }
 
-    internal List<Suggestion> Check(CancellationToken cancellationToken, bool excludeAmbiguous = true)
+    internal List<Suggestion> Check(CancellationToken cancellationToken, bool excludeAmbiguous = true, IReadOnlyList<DictionaryEntry>? dictionary = null)
     {
         var suggestions = new List<Suggestion>();
         if (_selection.Length == 0)
@@ -104,14 +104,14 @@ internal sealed class SpellCheckSession
         foreach (var (analysis, basic) in analyses)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            CheckText(kiwi, analysis, basic, protectedNames, suggestions, excludeAmbiguous);
+            CheckText(kiwi, analysis, basic, protectedNames, suggestions, excludeAmbiguous, dictionary);
         }
 
         return suggestions;
     }
 
     private static void CheckText(Kiwi kiwi, AnalysisText analysis, IReadOnlyList<Morpheme> basic,
-        HashSet<string> protectedNames, List<Suggestion> suggestions, bool excludeAmbiguous)
+        HashSet<string> protectedNames, List<Suggestion> suggestions, bool excludeAmbiguous, IReadOnlyList<DictionaryEntry>? dictionary)
     {
         var text = analysis.Text;
         var tokens = kiwi.Analyze(text);
@@ -122,6 +122,7 @@ internal sealed class SpellCheckSession
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text)));
 
         var filtered = KiwiCandidates.Filter(text, tokens, candidates).ToList();
+        if (dictionary is not null) filtered = CorrectionDictionary.Apply(text, tokens, filtered, dictionary);
         // An ending can also span a boundary analyzed as an ending followed by
         // a verb, as well as one analyzed as a modifier and dependent noun.
         var ambiguousBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&

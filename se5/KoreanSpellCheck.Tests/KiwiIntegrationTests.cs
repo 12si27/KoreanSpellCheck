@@ -5,6 +5,22 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class KiwiIntegrationTests
 {
     [KiwiFact]
+    public void AppliesDictionaryToInflectedExpression()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle { Paragraphs = [new PluginParagraph { Text = "몇일이야?" }, new PluginParagraph { Text = "되요. 다 됬어." }] },
+        });
+        var results = session.Check(default, dictionary: CorrectionDictionary.Defaults());
+        var suggestion = Assert.Single(results.Where(x => x.Source.ParagraphIndex == 0));
+        Assert.Equal("몇일", suggestion.Original);
+        Assert.Equal("며칠", suggestion.Candidate.Replacement);
+        var output = session.Apply(results).Subtitle!.Paragraphs!;
+        Assert.Equal("며칠이야?", output[0].Text);
+        Assert.Equal("돼요. 다 됐어.", output[1].Text);
+    }
+
+    [KiwiFact]
     public void KeepsAmbiguousEndingsWhileCorrectingDependentNounSpacing()
     {
         string[] originals =

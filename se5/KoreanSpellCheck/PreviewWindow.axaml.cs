@@ -37,6 +37,7 @@ public partial class PreviewWindow : Window
     private bool _sortDescending;
     private string _filter = "all";
     private bool _spacingFirst;
+    private Func<Task>? _pendingDictionaryAction;
 
     public PreviewWindow() : this(new PluginRequest()) { }
 
@@ -48,6 +49,9 @@ public partial class PreviewWindow : Window
         _preferences = CheckPreferences.Load();
         ExcludeAmbiguous.Content = _strings.ExcludeAmbiguous;
         ExcludeAmbiguous.IsChecked = _preferences.ExcludeAmbiguous;
+        ApplyDictionary.Content = _strings.IsKorean ? "교정 사전 적용" : "Apply correction dictionary";
+        ApplyDictionary.IsChecked = _preferences.ApplyDictionary;
+        ManageDictionary.Content = _strings.IsKorean ? "교정 사전 관리" : "Manage dictionary";
         var placement = WindowPlacement.Load()?.Fit(Screens.All);
         if (placement is not null)
         {
@@ -200,9 +204,13 @@ public partial class PreviewWindow : Window
         try
         {
             Status.Text = _strings.LoadingModel;
+            ResultsToolbar.IsEnabled = false;
+            Review.IsVisible = false;
+            EmptyState.IsVisible = false;
             LoadingState.IsVisible = true;
             EditHint.IsVisible = true;
-            var suggestions = await Task.Run(() => session.Check(cancellation.Token, excludeAmbiguous: false), cancellation.Token);
+            var dictionary = _preferences.ApplyDictionary ? CorrectionDictionary.Load() : null;
+            var suggestions = await Task.Run(() => session.Check(cancellation.Token, excludeAmbiguous: false, dictionary: dictionary), cancellation.Token);
             if (_closed)
             {
                 return;
@@ -240,6 +248,7 @@ public partial class PreviewWindow : Window
         finally
         {
             _checkCancellation = null;
+            ResultsToolbar.IsEnabled = true;
         }
     }
 
@@ -248,6 +257,57 @@ public partial class PreviewWindow : Window
         _preferences.ExcludeAmbiguous = ExcludeAmbiguous.IsChecked == true;
         _preferences.Save();
         ShowSuggestions();
+    }
+
+    private async void OnApplyDictionary(object? sender, RoutedEventArgs e)
+    {
+        var enabled = ApplyDictionary.IsChecked == true;
+        ApplyDictionary.IsChecked = _preferences.ApplyDictionary;
+        await RunDictionaryAction(async () =>
+        {
+            _modified = false;
+            _preferences.ApplyDictionary = enabled;
+            ApplyDictionary.IsChecked = enabled;
+            _preferences.Save();
+            await RunCheckAsync();
+        });
+    }
+
+    private async void OnManageDictionary(object? sender, RoutedEventArgs e)
+    {
+        await RunDictionaryAction(async () =>
+        {
+            try
+            {
+                var window = new DictionaryWindow(_strings, CorrectionDictionary.Load(), this);
+                if (await window.ShowDialog<bool>(this) && _preferences.ApplyDictionary)
+                {
+                    _modified = false;
+                    await RunCheckAsync();
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+            {
+                ShowCheckError(exception);
+            }
+        });
+    }
+
+    private async Task RunDictionaryAction(Func<Task> action)
+    {
+        if (!_modified) { await action(); return; }
+        _pendingDictionaryAction = action;
+        DiscardPromptMessage.Text = _strings.IsKorean
+            ? "교정 사전을 변경하면 선택과 직접 수정한 내용이 초기화됩니다. 계속할까요?"
+            : "Changing the dictionary resets selections and edits. Continue?";
+        DiscardButton.Content = _strings.Continue;
+        MainContent.IsEnabled = false;
+        CancelButton.IsCancel = false;
+        Apply.IsDefault = false;
+        DiscardPrompt.IsVisible = true;
+        KeepEditingButton.IsCancel = true;
+        KeepEditingButton.IsDefault = true;
+        KeepEditingButton.Focus();
     }
 
     private void ShowSuggestions()
@@ -296,6 +356,8 @@ public partial class PreviewWindow : Window
             MainContent.IsEnabled = false;
             CancelButton.IsCancel = false;
             Apply.IsDefault = false;
+            DiscardPromptMessage.Text = _strings.DiscardChangesPrompt;
+            DiscardButton.Content = _strings.Close;
             DiscardPrompt.IsVisible = true;
             KeepEditingButton.IsCancel = true;
             KeepEditingButton.IsDefault = true;
@@ -306,6 +368,7 @@ public partial class PreviewWindow : Window
 
     private void OnKeepEditing(object? sender, RoutedEventArgs e)
     {
+        _pendingDictionaryAction = null;
         KeepEditingButton.IsCancel = false;
         KeepEditingButton.IsDefault = false;
         DiscardPrompt.IsVisible = false;
@@ -314,8 +377,14 @@ public partial class PreviewWindow : Window
         Apply.IsDefault = true;
     }
 
-    private void OnDiscard(object? sender, RoutedEventArgs e)
+    private async void OnDiscard(object? sender, RoutedEventArgs e)
     {
+        if (_pendingDictionaryAction is { } action)
+        {
+            OnKeepEditing(sender, e);
+            await action();
+            return;
+        }
         _allowClose = true;
         Close();
     }
@@ -360,12 +429,13 @@ public partial class PreviewWindow : Window
         }, 1);
 
         var kind = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 4, 0, 4) };
-        foreach (var category in _spacingFirst ? new[] { IssueKind.Spacing, IssueKind.Spelling } : new[] { IssueKind.Spelling, IssueKind.Spacing })
+        foreach (var category in _spacingFirst ? new[] { IssueKind.Spacing, IssueKind.Spelling, IssueKind.Other } : new[] { IssueKind.Spelling, IssueKind.Spacing, IssueKind.Other })
         {
             if (row.Suggestions.Any(item => item.Candidate.Kind == category))
                 kind.Children.Add(category == IssueKind.Spelling
                     ? MakeKindChip(_strings.SpellingKind, "mdi-spellcheck", "Spelling")
-                    : MakeKindChip(_strings.SpacingKind, "mdi-keyboard-space", "Spacing"));
+                    : category == IssueKind.Spacing ? MakeKindChip(_strings.SpacingKind, "mdi-keyboard-space", "Spacing")
+                    : MakeKindChip(_strings.OtherKind, "mdi-pencil", "Spacing"));
         }
         Grid.SetColumn(kind, 2);
         grid.Children.Add(kind);
@@ -418,7 +488,7 @@ public partial class PreviewWindow : Window
         afterEditor.TextChanged += (_, _) =>
         {
             var text = afterEditor.Text ?? string.Empty;
-            if (text != row.EditorText) _modified = true;
+            if (text != row.EditorText) { _modified = true; }
             row.SetEditedText(text);
         };
         afterCell.DoubleTapped += (_, _) =>
@@ -499,12 +569,12 @@ public partial class PreviewWindow : Window
         foreach (var suggestion in row.Suggestions)
         {
             var candidate = suggestion.Candidate;
-            var label = candidate.Kind == IssueKind.Spelling
+            var label = candidate.Kind != IssueKind.Spacing || candidate.Reason == SuggestionReason.Dictionary
                 ? $"{suggestion.Original} → {candidate.Replacement}"
                 : candidate.Context ?? _strings.SpacingKind;
             ReasonContent.Children.Add(new TextBlock
             {
-                Text = $"{label}  ·  {_strings.Reason(candidate.Reason)}",
+                Text = $"{label}  ·  {(candidate.Reason == SuggestionReason.Dictionary ? (string.IsNullOrWhiteSpace(candidate.CustomReason) ? _strings.DictionaryReason : candidate.CustomReason) : _strings.Reason(candidate.Reason))}",
                 Foreground = (IBrush)Resources["ReviewMuted"]!,
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
@@ -626,6 +696,9 @@ public partial class PreviewWindow : Window
         SetFilterButton(FilterAll, "all", _strings.FilterAll, null, null, _rows.Count);
         SetFilterButton(FilterSpelling, "spelling", _strings.SpellingKind, "mdi-spellcheck", "Spelling", _rows.Count(row => row.MatchesFilter("spelling")));
         SetFilterButton(FilterSpacing, "spacing", _strings.SpacingKind, "mdi-keyboard-space", "Spacing", _rows.Count(row => row.MatchesFilter("spacing")));
+        FilterOther.IsVisible = _rows.Any(row => row.MatchesFilter("other"));
+        SetFilterButton(FilterOther, "other", _strings.OtherKind, "mdi-pencil", "Spacing", _rows.Count(row => row.MatchesFilter("other")));
+        if (!FilterOther.IsVisible && _filter == "other") { _filter = "all"; FilterAll.Classes.Set("active", true); }
     }
 
     private void SetFilterButton(Button button, string filter, string label, string? icon, string? palette, int count)
@@ -706,14 +779,14 @@ internal sealed class SuggestionRow(
     internal string EditorText => SubtitleLineBreakPattern.Replace(EditedText ?? SuggestedText, "\n");
     internal string? EditedText { get; private set; }
 
-    internal string Kind => suggestions.Select(item => item.Candidate.Kind).Distinct().Count() > 1
-        ? strings.BothKinds
-        : suggestions[0].Candidate.Kind == IssueKind.Spelling ? strings.SpellingKind : strings.SpacingKind;
+    internal string Kind => string.Join(", ", suggestions.Select(item => item.Candidate.Kind).Distinct().Select(kind => kind switch
+    { IssueKind.Spelling => strings.SpellingKind, IssueKind.Spacing => strings.SpacingKind, _ => strings.OtherKind }));
 
     internal bool MatchesFilter(string filter) => filter switch
     {
         "spelling" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Spelling),
         "spacing" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Spacing),
+        "other" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Other),
         _ => true,
     };
 

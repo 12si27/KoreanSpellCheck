@@ -2,11 +2,11 @@ using System.Text.RegularExpressions;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
-internal enum IssueKind { Spelling, Spacing }
-internal enum SuggestionReason { Typo, Particle, SingleMorpheme, DeterminerNoun, NounDeterminer, EndingNoun, Adverb, Auxiliary, DependentNoun, WordBoundary }
+internal enum IssueKind { Spelling, Spacing, Other }
+internal enum SuggestionReason { Dictionary, Typo, Particle, SingleMorpheme, DeterminerNoun, NounDeterminer, EndingNoun, Adverb, Auxiliary, DependentNoun, WordBoundary }
 
 internal sealed record Candidate(string RuleId, IssueKind Kind, TextRange Range, string Replacement,
-    SuggestionReason Reason = SuggestionReason.Typo, string? Context = null);
+    SuggestionReason Reason = SuggestionReason.Typo, string? Context = null, string? CustomReason = null);
 
 internal static partial class KiwiCandidates
 {

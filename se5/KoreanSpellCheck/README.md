@@ -37,3 +37,7 @@ Kiwi’s license and third-party notices are included in [`kiwi-licenses`](kiwi-
 ## Upstream release
 
 The upstream release workflow and plugin index are maintained in the Subtitle Edit plugins repository. Transfer the plugin changes there before preparing an upstream release.
+
+## Correction dictionary
+
+The correction dictionary can exclude expressions from suggestions or propose replacements with a correction type and an optional explanation. It starts with a few common corrections; edits and removals are stored in the user's local Subtitle Edit settings and are not restored on restart. The dictionary toggle enables both exclusions and replacements. Replacements are proposed for review, not applied automatically. Matching is case-sensitive, starts at an expression boundary, and allows a following particle or ending when Kiwi recognizes it; exclusions protect overlapping suggestions. Changing the dictionary reruns the check.

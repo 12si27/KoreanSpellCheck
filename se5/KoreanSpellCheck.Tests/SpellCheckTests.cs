@@ -7,6 +7,30 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Fact]
+    public void DictionaryHonorsBoundariesExclusionsAndReplacementPriority()
+    {
+        var tokens = new[] { new Morpheme(2, 1, "이", "VCP", 0) };
+        var kiwi = new Candidate("kiwi", IssueKind.Spelling, new TextRange(0, 2), "다른");
+        var entries = CorrectionDictionary.Defaults();
+        var result = CorrectionDictionary.Apply("몇일이야", tokens, [kiwi], entries);
+        var item = Assert.Single(result);
+        Assert.Equal("며칠", item.Replacement);
+        Assert.Equal(SuggestionReason.Dictionary, item.Reason);
+        Assert.Empty(CorrectionDictionary.Apply("몇일표", [], [], entries));
+        Assert.Empty(CorrectionDictionary.Apply("두몇일", [], [], entries));
+        entries.Add(new DictionaryEntry(DictionaryAction.Exclude, "몇일이야"));
+        Assert.Empty(CorrectionDictionary.Apply("몇일이야", tokens, [kiwi], entries));
+    }
+
+    [Fact]
+    public void DictionaryExclusionProtectsSpacingInsideExpression()
+    {
+        var entries = new[] { new DictionaryEntry(DictionaryAction.Exclude, "그시절") };
+        var spacing = new Candidate("kiwi", IssueKind.Spacing, new TextRange(1, 0), " ");
+        Assert.Empty(CorrectionDictionary.Apply("그시절", [], [spacing], entries));
+    }
+
+    [Fact]
     public void ExplainsAcceptedSpacingFromTheAnalyzedBoundary()
     {
         var tokens = new[] { new Morpheme(0, 1, "그", "MM", 0), new Morpheme(1, 2, "시절", "NNG", 0) };

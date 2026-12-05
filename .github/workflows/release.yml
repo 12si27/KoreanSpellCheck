@@ -119,10 +119,11 @@ jobs:
           version=$(sed -nE 's/^[[:space:]]*internal const string Version = "([^"]+)";$/\1/p' \
             se5/KoreanSpellCheck/Kiwi.cs)
           test -n "$version"
+          dependency_tag="kiwi-deps-v$version"
           archive="kiwi-$version-$BUILD_RID.zip"
           mkdir -p "$RUNNER_TEMP/kiwi-download"
           cd "$RUNNER_TEMP/kiwi-download"
-          gh release download "kiwi-deps-v$version-r1" --repo "$GITHUB_REPOSITORY" \
+          gh release download "$dependency_tag" --repo "$GITHUB_REPOSITORY" \
             --pattern "$archive" --pattern SHA256SUMS
           awk -v name="$archive" '$2 == name { print; found = 1 } END { if (!found) exit 1 }' \
             SHA256SUMS > checksum
@@ -143,8 +144,8 @@ jobs:
           Plugin source and build scripts for this package:
           $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA
 
-          Bundled Kiwi dependency and its build revision:
-          $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/kiwi-deps-v$version-r1
+          Bundled Kiwi dependency release:
+          $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$dependency_tag
 
           Kiwi upstream source and third-party revisions are listed in kiwi-licenses/SOURCES.md.
           The dependency build script records the Windows ARM64 streamvbyte changes.

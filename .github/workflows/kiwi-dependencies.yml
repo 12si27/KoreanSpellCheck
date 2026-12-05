@@ -75,6 +75,14 @@ jobs:
             assets+=("$file")
           done
           sha256sum "${assets[@]}" > SHA256SUMS
-          gh release create kiwi-deps-v0.25.0-r1 "${assets[@]}" SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
-            --title "Kiwi 0.25.0 dependencies (r1)" --prerelease --latest=false
+          tag=kiwi-deps-v0.25.0
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | .tag_name')
+          if grep -Fxq "$tag" <<< "$releases"; then
+            gh release upload "$tag" "${assets[@]}" SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "${assets[@]}" SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
+              --title "Kiwi 0.25.0 dependencies" --prerelease --latest=false
+          fi

@@ -48,13 +48,23 @@ if rid.startswith("win-"):
         options.append("-DKIWI_USE_CPUINFO=OFF")
     library = build / "Release" / "kiwi.dll"
 elif rid.startswith("osx-"):
-    options += [f"-DCMAKE_OSX_ARCHITECTURES={arch}"]
+    options += [f"-DCMAKE_OSX_ARCHITECTURES={arch}", "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0"]
     library = build / "libkiwi.dylib"
 else:
     library = build / "libkiwi.so"
 
 subprocess.run(["cmake", "-S", str(source), "-B", str(build), *options], check=True)
 subprocess.run(["cmake", "--build", str(build), "--config", "Release", "--target", "kiwi", "--parallel", "2"], check=True)
+
+if rid.startswith("osx-"):
+    metadata = subprocess.check_output(["xcrun", "vtool", "-show-build", str(library)], text=True)
+    minimums = [line.split()[1] for line in metadata.splitlines()
+                if line.split()[:1] == ["minos"]]
+    if minimums != ["14.0"]:
+        raise RuntimeError(f"Expected macOS 14.0 deployment target:\n{metadata}")
+    imports = subprocess.check_output(["xcrun", "nm", "-u", str(library)], text=True)
+    if "__from_native_exception_pointer" in imports:
+        raise RuntimeError("Kiwi imports a libc++ symbol unavailable on macOS 14")
 
 model_archive = Path(f"kiwi_model_v{version}_base.tgz")
 url = f"https://github.com/bab2min/Kiwi/releases/download/v{version}/{model_archive}"
@@ -75,6 +85,13 @@ env = {**os.environ, "KOREAN_SPELL_CHECK_KIWI_LIBRARY": str(local_library),
        "KOREAN_SPELL_CHECK_KIWI_MODEL": str(assets / "models/cong/base")}
 subprocess.run(["dotnet", "test", "se5/KoreanSpellCheck.Tests/KoreanSpellCheck.Tests.csproj",
                 "-c", "Release", "--filter", "FullyQualifiedName~KiwiIntegrationTests"], env=env, check=True)
+
+if os.environ.get("GITHUB_SHA"):
+    (assets / "BUILD-SOURCE.txt").write_text(
+        f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
+        f"/tree/{os.environ['GITHUB_SHA']}\n",
+        encoding="utf-8",
+    )
 
 with zipfile.ZipFile(f"kiwi-{version}-{rid}.zip", "w", zipfile.ZIP_DEFLATED) as archive:
     for item in sorted(assets.rglob("*")):

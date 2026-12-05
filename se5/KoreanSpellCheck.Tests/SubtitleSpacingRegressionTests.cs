@@ -106,6 +106,24 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("찾앗을런지", "찾", "었", "았")]
+    [InlineData("먹엇어", "먹", "았", "었")]
+    [InlineData("먹앗어", "먹", "었", "었")]
+    [InlineData("찾았어", "찾", "었", null)]
+    [InlineData("돕앗어", "돕", "었", null)]
+    public void DoesNotIntroduceIncorrectPastEndingVowels(string text, string stem,
+        string modelEnding, string? expected)
+    {
+        Morpheme[] tokens = [new(0, stem.Length, stem, "VV", 0),
+            new(stem.Length, 1, modelEnding, "EP", 1)];
+        var candidates = KiwiCandidates.Typos(text, tokens).ToArray();
+        if (expected is null)
+            Assert.Empty(candidates);
+        else
+            Assert.Equal(expected, Assert.Single(candidates).Replacement);
+    }
+
+    [Theory]
     [InlineData("다시한번", "다시 한번")]
     [InlineData("더이상", "더 이상")]
     [InlineData("전부다", "전부 다")]

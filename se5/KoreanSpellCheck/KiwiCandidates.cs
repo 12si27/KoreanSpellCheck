@@ -48,15 +48,47 @@ internal static partial class KiwiCandidates
             }
 
             var original = text.Substring(token.Start, token.Length);
-            if (original != token.Form && original.All(IsHangul) &&
+            var replacement = PastEndingReplacement(text, tokens, token, original);
+            if (replacement is not null && original != replacement && original.All(IsHangul) &&
                 !IsInterruptedSyllable(text, token) &&
                 // Don't let an uncertain particle correction change its grammatical role.
                 (token.Tag != "JKG" || original is not ("이" or "가" or "을" or "를" or "은" or "는")))
             {
                 yield return new("kiwi.basic-typo", IssueKind.Spelling, new TextRange(token.Start, token.Length),
-                    token.Form);
+                    replacement);
             }
         }
+    }
+
+    // A standalone past-tense ending must agree with a regular, unchanged
+    // consonant-final stem. Kiwi's fuzzy search can otherwise change both the
+    // vowel and the final consonant (찾앗 -> 찾었).
+    private static string? PastEndingReplacement(string text, IReadOnlyList<Morpheme> tokens,
+        Morpheme token, string original)
+    {
+        if (token.Tag != "EP" || token.Form is not ("았" or "었") ||
+            original is not ("앗" or "엇" or "았" or "었"))
+            return token.Form;
+
+        var stem = tokens.LastOrDefault(item => item.End == token.Start && item.Length > 0 &&
+            item.TypoCost == 0 && IsPredicate(item) && item.Start >= 0 &&
+            text.AsSpan(item.Start, item.Length).SequenceEqual(item.Form));
+        if (stem is not null && IsHangul(text[token.Start - 1]))
+        {
+            var syllable = text[token.Start - 1] - '가';
+            var final = syllable % 28;
+            var vowel = syllable / 28 % 21;
+            // Skip vowel-final and potentially irregular stems. This is not
+            // a general conjugator.
+            if (final != 0 && final is not (7 or 17 or 19 or 27) &&
+                !stem.Tag.EndsWith("-I", StringComparison.Ordinal))
+                return vowel is 0 or 8 ? "았" : "었";
+        }
+
+        // Without a reliable stem, do not silently change the vowel.
+        return original[0] is '앗' or '았'
+            ? (token.Form == "았" ? token.Form : null)
+            : (token.Form == "었" ? token.Form : null);
     }
 
     // A standalone syllable before an ellipsis may be the beginning of an

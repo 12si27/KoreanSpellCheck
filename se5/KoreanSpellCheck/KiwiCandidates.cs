@@ -106,7 +106,7 @@ internal static partial class KiwiCandidates
                 var left = tokens.LastOrDefault(token => token.End == range.Start && token.Length > 0);
                 var right = tokens.FirstOrDefault(token => token.Start == range.End && token.Length > 0);
                 var reason = SpacingReason(candidate, left, right);
-                var context = left is not null && right is not null ? $"{left.Form} · {right.Form}" : null;
+                var context = left is not null && right is not null ? $"{left.Form} + {right.Form}" : null;
                 yield return candidate with { Reason = reason, Context = context };
             }
             else

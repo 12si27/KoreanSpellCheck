@@ -212,12 +212,17 @@ public partial class PreviewWindow : Window
         _checkCancellation = cancellation;
         try
         {
-            Status.Text = _strings.LoadingModel;
             ResultsToolbar.IsEnabled = false;
-            Review.IsVisible = false;
-            EmptyState.IsVisible = false;
-            LoadingState.IsVisible = true;
-            EditHint.IsVisible = true;
+            Review.IsEnabled = false;
+            Apply.IsEnabled = false;
+            if (!session.HasAnalysis)
+            {
+                Status.Text = _strings.LoadingModel;
+                Review.IsVisible = false;
+                EmptyState.IsVisible = false;
+                LoadingState.IsVisible = true;
+                EditHint.IsVisible = true;
+            }
             var dictionary = _preferences.ApplyDictionary ? CorrectionDictionary.Load() : null;
             var suggestions = await Task.Run(() => session.Check(cancellation.Token, excludeAmbiguous: false, dictionary: dictionary), cancellation.Token);
             if (_closed)
@@ -258,6 +263,7 @@ public partial class PreviewWindow : Window
         {
             _checkCancellation = null;
             ResultsToolbar.IsEnabled = true;
+            Review.IsEnabled = true;
         }
     }
 

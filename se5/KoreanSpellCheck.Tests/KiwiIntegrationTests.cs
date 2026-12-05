@@ -5,6 +5,40 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class KiwiIntegrationTests
 {
     [KiwiFact]
+    public void ReappliesDictionaryWithoutReopeningKiwi()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = [new PluginParagraph { Text = "<i>오랫만이야!</i>" }],
+            },
+        });
+        DictionaryEntry[] exclusions = [new(DictionaryAction.Exclude, "오랫만이야")];
+        Assert.Empty(session.Check(default, dictionary: exclusions));
+
+        var originalModelPath = Environment.GetEnvironmentVariable(Kiwi.ModelVariable);
+        try
+        {
+            // A second initialization would fail before returning any suggestions.
+            Environment.SetEnvironmentVariable(Kiwi.ModelVariable, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+            var restored = Assert.Single(session.Check(default));
+            Assert.Equal("오랜만", restored.Candidate.Replacement);
+            Assert.NotEqual(SuggestionReason.Dictionary, restored.Candidate.Reason);
+
+            DictionaryEntry[] replacements = [new(DictionaryAction.Replace, "오랫만이야", "정말 오랜만이야")];
+            var replacement = Assert.Single(session.Check(default, dictionary: replacements));
+            Assert.Equal(SuggestionReason.Dictionary, replacement.Candidate.Reason);
+            Assert.Equal("<i>정말 오랜만이야!</i>", session.Apply([replacement]).Subtitle!.Paragraphs![0].Text);
+            Assert.Equal(restored, Assert.Single(session.Check(default)));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Kiwi.ModelVariable, originalModelPath);
+        }
+    }
+
+    [KiwiFact]
     public void AppliesDictionaryToInflectedExpression()
     {
         (string Original, string Corrected)[] examples =

@@ -10,6 +10,10 @@ internal sealed class SpellCheckSession
     private readonly List<PluginParagraph> _paragraphs;
     private readonly int[] _selection;
     private readonly UiStrings _strings;
+    private IReadOnlyList<AnalyzedText>? _analysis;
+
+    private sealed record AnalyzedText(AnalysisText Source, IReadOnlyList<Morpheme> Tokens,
+        IReadOnlyList<Candidate> Candidates, HashSet<int> AmbiguousBoundaries);
 
     internal SpellCheckSession(PluginRequest request) : this(request, UiStrings.For(request.UiLanguage))
     {
@@ -29,6 +33,7 @@ internal sealed class SpellCheckSession
     }
 
     internal int SelectedCount => _selection.Length;
+    internal bool HasAnalysis => _analysis is not null;
 
     internal bool HasNonKoreanTextOnly()
     {
@@ -66,6 +71,19 @@ internal sealed class SpellCheckSession
             return suggestions;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        var analysis = _analysis ??= Analyze(cancellationToken);
+        foreach (var item in analysis)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            AddSuggestions(item, suggestions, excludeAmbiguous, dictionary);
+        }
+
+        return suggestions;
+    }
+
+    private List<AnalyzedText> Analyze(CancellationToken cancellationToken)
+    {
         using var kiwi = new Kiwi(_strings);
         var selected = _selection.ToHashSet();
         var protectedNames = new HashSet<string>(StringComparer.Ordinal);
@@ -101,17 +119,18 @@ internal sealed class SpellCheckSession
             }
         }
 
+        var result = new List<AnalyzedText>(analyses.Count);
         foreach (var (analysis, basic) in analyses)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            CheckText(kiwi, analysis, basic, protectedNames, suggestions, excludeAmbiguous, dictionary);
+            result.Add(AnalyzeText(kiwi, analysis, basic, protectedNames));
         }
 
-        return suggestions;
+        return result;
     }
 
-    private static void CheckText(Kiwi kiwi, AnalysisText analysis, IReadOnlyList<Morpheme> basic,
-        HashSet<string> protectedNames, List<Suggestion> suggestions, bool excludeAmbiguous, IReadOnlyList<DictionaryEntry>? dictionary)
+    private static AnalyzedText AnalyzeText(Kiwi kiwi, AnalysisText analysis, IReadOnlyList<Morpheme> basic,
+        HashSet<string> protectedNames)
     {
         var text = analysis.Text;
         var tokens = kiwi.Analyze(text);
@@ -122,7 +141,6 @@ internal sealed class SpellCheckSession
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text)));
 
         var filtered = KiwiCandidates.Filter(text, tokens, candidates).ToList();
-        if (dictionary is not null) filtered = CorrectionDictionary.Apply(text, tokens, filtered, dictionary);
         // An ending can also span a boundary analyzed as an ending followed by
         // a verb, as well as one analyzed as a modifier and dependent noun.
         var ambiguousBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&
@@ -148,13 +166,24 @@ internal sealed class SpellCheckSession
             });
         }
 
+        // Keep the candidates before dictionary conflicts are resolved so a later toggle can restore them.
+        return new(analysis, tokens, filtered, ambiguousBoundaries);
+    }
+
+    private static void AddSuggestions(AnalyzedText analysis, List<Suggestion> suggestions,
+        bool excludeAmbiguous, IReadOnlyList<DictionaryEntry>? dictionary)
+    {
+        var text = analysis.Source.Text;
+        var candidates = dictionary is { Count: > 0 }
+            ? CorrectionDictionary.Apply(text, analysis.Tokens, analysis.Candidates, dictionary)
+            : analysis.Candidates;
         var accepted = new List<Suggestion>();
-        foreach (var candidate in filtered)
+        foreach (var candidate in candidates)
         {
             var ambiguous = candidate.Kind == IssueKind.Spacing && candidate.Range.Length == 0 &&
-                ambiguousBoundaries.Contains(candidate.Range.Start);
+                analysis.AmbiguousBoundaries.Contains(candidate.Range.Start);
             if (ambiguous && excludeAmbiguous) continue;
-            if (analysis.ToSource(candidate.Range) is not { } source ||
+            if (analysis.Source.ToSource(candidate.Range) is not { } source ||
                 accepted.Any(previous => previous.Source.Range.ConflictsWith(source.Range)))
             {
                 continue;

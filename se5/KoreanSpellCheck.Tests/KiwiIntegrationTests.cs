@@ -583,6 +583,30 @@ public sealed class KiwiIntegrationTests
             Assert.Contains(cases[index].ExpectedFragment, output[index].Text);
     }
 
+    [KiwiFact]
+    public void RegressionsFromFullyUnspacedSubtitleSample()
+    {
+        (string Original, string Expected)[] cases =
+        [
+            ("나는그저별일없이살고싶었던것뿐인데", "나는 그저 별일 없이 살고 싶었던 것뿐인데"),
+            ("사라지는꿈을꾸곤해", "사라지는 꿈을 꾸곤 해"),
+            ("착한건나쁜게아니야", "착한 건 나쁜 게 아니야"),
+            // Preserve ambiguous compound nouns and nominal -하다 boundaries.
+            ("비디오게임하고싶은사람?", "비디오게임하고 싶은 사람?"),
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = cases.Select(item => new PluginParagraph { Text = item.Original }).ToList(),
+            },
+        });
+
+        var suggestions = session.Check(default);
+        var output = session.Apply(suggestions).Subtitle!.Paragraphs!;
+        Assert.Equal(cases.Select(item => item.Expected), output.Select(paragraph => paragraph.Text));
+    }
+
     private sealed class KiwiFactAttribute : FactAttribute
     {
         public KiwiFactAttribute()

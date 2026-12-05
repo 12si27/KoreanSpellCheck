@@ -296,6 +296,89 @@ public sealed class SubtitleSpacingRegressionTests
         Assert.Empty(KiwiCandidates.RequiredWordBoundarySpacing(spaced));
     }
 
+    [Fact]
+    public void ReplaysLoggedBoundariesFromUnspacedSubtitleSample()
+    {
+        // Replay Kiwi 0.25.0 tokens from the four-cue CSV without a native
+        // library. Previously accepted gaps stand in for the model projection.
+        (string Original, string PreviouslySpaced, string Expected, Morpheme[] Tokens)[] cases =
+        [
+            ("나는그저별일없이살고싶었던것뿐인데",
+                "나는그저별일없이살고 싶었던 것뿐인데",
+                "나는 그저 별일 없이 살고 싶었던 것뿐인데",
+                [
+                    new(0, 1, "나", "NP", 0),
+                    new(1, 1, "는", "JX", 0),
+                    new(2, 2, "그저", "MAG", 0),
+                    new(4, 2, "별일", "NNG", 0),
+                    new(6, 2, "없이", "MAG", 0),
+                    new(8, 1, "살", "VV", 0),
+                    new(9, 1, "고", "EC", 0),
+                    new(10, 1, "싶", "VX", 0),
+                    new(11, 1, "었", "EP", 0),
+                    new(12, 1, "던", "ETM", 0),
+                    new(13, 1, "것", "NNB", 0),
+                    new(14, 1, "뿐", "JX", 0),
+                    new(15, 1, "이", "VCP", 0),
+                    new(15, 2, "ᆫ데", "EC", 0),
+                ]),
+            ("사라지는꿈을꾸곤해",
+                "사라지는 꿈을 꾸곤해",
+                "사라지는 꿈을 꾸곤 해",
+                [
+                    new(0, 3, "사라지", "VV", 0),
+                    new(3, 1, "는", "ETM", 0),
+                    new(4, 1, "꿈", "NNG", 0),
+                    new(5, 1, "을", "JKO", 0),
+                    new(6, 1, "꾸", "VV", 0),
+                    new(7, 1, "곤", "EC", 0),
+                    new(8, 1, "하", "VX", 0),
+                    new(8, 1, "어", "EF", 0),
+                ]),
+            ("착한건나쁜게아니야",
+                "착한 건 나쁜 게아니야",
+                "착한 건 나쁜 게 아니야",
+                [
+                    new(0, 2, "착하", "VA", 0),
+                    new(1, 1, "ᆫ", "ETM", 0),
+                    new(2, 1, "거", "NNB", 0),
+                    new(2, 1, "ᆫ", "JX", 0),
+                    new(3, 2, "나쁘", "VA", 0),
+                    new(4, 1, "ᆫ", "ETM", 0),
+                    new(5, 1, "것", "NNB", 0),
+                    new(5, 1, "이", "JKC", 0),
+                    new(6, 2, "아니", "VCN", 0),
+                    new(8, 1, "야", "EF", 0),
+                ]),
+            ("비디오게임하고싶은사람?",
+                "비디오게임하고 싶은 사람?",
+                "비디오게임하고 싶은 사람?",
+                [
+                    new(0, 3, "비디오", "NNG", 0),
+                    new(3, 2, "게임", "NNG", 0),
+                    new(5, 1, "하", "VV", 0),
+                    new(6, 1, "고", "EC", 0),
+                    new(7, 1, "싶", "VX", 0),
+                    new(8, 1, "은", "ETM", 0),
+                    new(9, 2, "사람", "NNG", 0),
+                    new(11, 1, "?", "SF", 0),
+                ]),
+        ];
+
+        foreach (var example in cases)
+        {
+            var candidates = KiwiCandidates.Spacing(example.Original, example.PreviouslySpaced)
+                .Union(KiwiCandidates.RequiredAuxiliarySpacing(example.Tokens))
+                .Union(KiwiCandidates.RequiredWordBoundarySpacing(example.Tokens));
+            var accepted = KiwiCandidates.Filter(example.Original, example.Tokens, candidates)
+                .OrderByDescending(candidate => candidate.Range.Start);
+            var actual = example.Original;
+            foreach (var candidate in accepted)
+                actual = actual.Insert(candidate.Range.Start, candidate.Replacement);
+            Assert.Equal(example.Expected, actual);
+        }
+    }
+
     [Theory]
     [InlineData("탈거야", true)]
     [InlineData("탈거다", true)]

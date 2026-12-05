@@ -226,6 +226,24 @@ internal static partial class KiwiCandidates
         }
     }
 
+    // The complement particle is attached to the noun, not to the negative copula.
+    // Keep this narrow rather than treating VCN as an ordinary predicate everywhere.
+    private static bool IsRequiredNegativeCopulaBoundary(Morpheme? left, Morpheme? right) =>
+        left is { Tag: "JKC", Form: "이" or "가", TypoCost: 0 } &&
+        right is { Tag: "VCN", Form: "아니", TypoCost: 0 };
+
+    internal static IEnumerable<Candidate> RequiredWordBoundarySpacing(IReadOnlyList<Morpheme> tokens)
+    {
+        for (var index = 1; index < tokens.Count; index++)
+        {
+            var left = tokens[index - 1];
+            var right = tokens[index];
+            if (left.Length > 0 && right.Length > 0 && left.End == right.Start &&
+                IsRequiredNegativeCopulaBoundary(left, right))
+                yield return new("kiwi.spacing", IssueKind.Spacing, new TextRange(right.Start, 0), " ");
+        }
+    }
+
     private static bool IsNominalBunParticle(IReadOnlyList<Morpheme> tokens, Morpheme? left, Morpheme? right) =>
         left is { Tag: "NNG" or "NNP" or "NNB" or "NP" or "NR", TypoCost: 0 } &&
         right is { Tag: "NNB" or "JX", Form: "뿐", TypoCost: 0 } &&
@@ -558,6 +576,7 @@ internal static partial class KiwiCandidates
             (left is { Tag: "EC", Form: "고" } && right.Tag == "VX" && right.Form is "싶" or "있") ||
             IsRequiredHaAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right) ||
             IsRequiredDependentNounBoundary(left, right) ||
+            IsRequiredNegativeCopulaBoundary(left, right) ||
             (left is { Tag: "NNB", Form: "수" } && right.Tag == "VA" && right.Form is "있" or "없" &&
              tokens.Any(token => token.Tag == "ETM" && token.End <= left.Start &&
                  text.AsSpan(token.End, left.Start - token.End).IndexOfAnyExcept(' ') < 0));

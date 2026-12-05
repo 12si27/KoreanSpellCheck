@@ -224,6 +224,31 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("게아니야", "이", "JKC", "아니", "VCN", 0, true)]
+    [InlineData("가아니다", "가", "JKC", "아니", "VCN", 0, true)]
+    [InlineData("이 아니라", "이", "JKC", "아니", "VCN", 0, false)]
+    [InlineData("게아니야", "이", "JKC", "아니", "VCN", 1, false)]
+    [InlineData("게아니야", "이", "JKS", "아니", "VCN", 0, false)]
+    [InlineData("이거야", "이", "VCP", "거", "NNB", 0, false)]
+    public void RequiresSpacingBeforeNegativeCopula(string text, string leftForm, string leftTag,
+        string rightForm, string rightTag, float typoCost, bool expected)
+    {
+        var boundary = text[1] == ' ' ? 2 : 1;
+        Morpheme[] tokens = [new(0, 1, leftForm, leftTag, 0),
+            new(boundary, rightForm.Length, rightForm, rightTag, typoCost)];
+        var candidates = KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.RequiredWordBoundarySpacing(tokens)).ToArray();
+        if (expected)
+        {
+            var candidate = Assert.Single(candidates);
+            Assert.Equal(new TextRange(boundary, 0), candidate.Range);
+            Assert.Equal(SuggestionReason.WordBoundary, candidate.Reason);
+        }
+        else
+            Assert.Empty(candidates);
+    }
+
+    [Theory]
     [InlineData("탈거야", true)]
     [InlineData("탈거다", true)]
     [InlineData("탈거예요", true)]

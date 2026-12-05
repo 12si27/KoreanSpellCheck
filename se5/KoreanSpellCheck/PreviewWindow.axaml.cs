@@ -313,8 +313,7 @@ public partial class PreviewWindow : Window
             await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             SuggestionCsv.Write(writer, _allRows, _rows, _preferences.ExcludeAmbiguous, _filter, _strings);
             await writer.FlushAsync();
-            Status.Text = _strings.Format(_strings.CsvExportedFormat, file.Name);
-            StatusBar.IsVisible = true;
+            StatusBar.IsVisible = false;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
         {

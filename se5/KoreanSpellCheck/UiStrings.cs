@@ -15,9 +15,8 @@ internal sealed class UiStrings
         EditSuggestedText = "제안 텍스트 수정",
         AddDictionaryExclusionFormat = "‘{0}’ 제외 사전에 추가",
         ExcludeAmbiguous = "모호한 교정 제외",
-        ExportCsv = "CSV 내보내기",
+        ExportCsv = "CSV 저장",
         ExportCsvTitle = "맞춤법 검사 결과 CSV 내보내기",
-        CsvExportedFormat = "{0} 파일로 결과를 내보냈습니다.",
         CsvExportFailedFormat = "CSV 내보내기 실패 · {0}",
         CreditPluginBy = "Plugin by 12시27분 (",
         SelectAll = "모든 수정 제안 선택",
@@ -71,7 +70,6 @@ internal sealed class UiStrings
         ExcludeAmbiguous = "Exclude ambiguous suggestions",
         ExportCsv = "Export CSV",
         ExportCsvTitle = "Export spelling-check results to CSV",
-        CsvExportedFormat = "Results exported to {0}.",
         CsvExportFailedFormat = "CSV export failed · {0}",
         CreditPluginBy = "Plugin by 12si27 (",
         SelectAll = "Select all suggestions",
@@ -123,7 +121,6 @@ internal sealed class UiStrings
     public required string ExcludeAmbiguous { get; init; }
     public required string ExportCsv { get; init; }
     public required string ExportCsvTitle { get; init; }
-    public required string CsvExportedFormat { get; init; }
     public required string CsvExportFailedFormat { get; init; }
     public required string CreditPluginBy { get; init; }
     public required string SelectAll { get; init; }

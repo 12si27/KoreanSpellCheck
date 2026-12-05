@@ -205,6 +205,53 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("거에요", "NNB", "VCP", true)]
+    [InlineData("거에요", "NNB", "JKB", false)]
+    [InlineData("아니에요", "VCN", "VCP", false)]
+    public void CorrectsOnlyCopularGeoEyo(string text, string nounTag, string copulaTag, bool expected)
+    {
+        var start = text.Length - 2;
+        Morpheme[] tokens = [new(0, start, text[..start], nounTag, 0),
+            new(start, 0, "이", copulaTag, 0), new(start, 2, "에요", "EF", 0)];
+        var candidates = KiwiCandidates.Typos(text, tokens).ToArray();
+        if (expected)
+            Assert.Equal("예요", Assert.Single(candidates).Replacement);
+        else
+            Assert.Empty(candidates);
+    }
+
+    [Theory]
+    [InlineData("나 뿐이야", "나", "NP", true)]
+    [InlineData("말 뿐이야", "말", "NNG", true)]
+    [InlineData("것 뿐이야", "것", "NNB", true)]
+    [InlineData("할 뿐이야", "ᆯ", "ETM", false)]
+    public void JoinsBunOnlyAfterNominal(string text, string form, string tag, bool expected)
+    {
+        Morpheme[] tokens = [new(0, 1, form, tag, 0), new(2, 1, "뿐", "NNB", 0),
+            new(3, 1, "이", "VCP", 0), new(4, 1, "야", "EF", 0)];
+        var candidates = KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.RequiredParticleSpacing(text, tokens)).ToArray();
+        if (expected)
+        {
+            var candidate = Assert.Single(candidates);
+            Assert.Equal(SuggestionReason.Particle, candidate.Reason);
+            Assert.Equal(new TextRange(1, 1), candidate.Range);
+            Assert.Equal("", candidate.Replacement);
+        }
+        else
+            Assert.Empty(candidates);
+    }
+
+    [Fact]
+    public void SeparatesJedaeroFromPredicate()
+    {
+        Morpheme[] tokens = [new(0, 3, "제대로", "MAG", 0), new(3, 1, "되", "VV", 0),
+            new(3, 1, "ᆫ", "ETM", 0)];
+        Assert.Single(KiwiCandidates.Filter("제대로된", tokens,
+            KiwiCandidates.Spacing("제대로된", "제대로 된")));
+    }
+
+    [Theory]
     [InlineData("다시한번", "다시 한번")]
     [InlineData("더이상", "더 이상")]
     [InlineData("전부다", "전부 다")]

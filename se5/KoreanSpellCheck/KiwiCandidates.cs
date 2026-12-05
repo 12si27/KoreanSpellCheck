@@ -58,6 +58,22 @@ internal static partial class KiwiCandidates
                     replacement);
             }
         }
+
+        // The contracted copula is 거예요, not 거에요. Require Kiwi's
+        // dependent noun + copula analysis so locative 에요 is untouched.
+        foreach (var token in tokens)
+        {
+            if (token is not { Form: "에요", Tag: "EC" or "EF", Length: 2, TypoCost: 0 } ||
+                token.Start <= 0 || token.End > text.Length ||
+                !text.AsSpan(token.Start - 1, 3).SequenceEqual("거에요") ||
+                !tokens.Any(noun => noun.Start == token.Start - 1 &&
+                    noun is { Form: "거", Tag: "NNB", Length: 1, TypoCost: 0 }) ||
+                !tokens.Any(copula => copula.Start == token.Start &&
+                    copula is { Form: "이", Tag: "VCP", Length: 0, TypoCost: 0 }))
+                continue;
+
+            yield return new("kiwi.basic-typo", IssueKind.Spelling, new TextRange(token.Start, 2), "예요");
+        }
     }
 
     // A standalone past-tense ending must agree with a regular, unchanged
@@ -162,6 +178,28 @@ internal static partial class KiwiCandidates
                 root.Length >= 2 && root.TypoCost == 0 && left.End - root.Start >= 3));
     }
 
+    private static bool IsNominalBunParticle(IReadOnlyList<Morpheme> tokens, Morpheme? left, Morpheme? right) =>
+        left is { Tag: "NNG" or "NNP" or "NNB" or "NP" or "NR", TypoCost: 0 } &&
+        right is { Tag: "NNB" or "JX", Form: "뿐", TypoCost: 0 } &&
+        tokens.Any(token => token.Start == right.End && token is { Tag: "VCP", Form: "이", TypoCost: 0 });
+
+    internal static IEnumerable<Candidate> RequiredParticleSpacing(string text, IReadOnlyList<Morpheme> tokens)
+    {
+        foreach (var right in tokens)
+        {
+            if (right is not { Tag: "NNB" or "JX", Form: "뿐" } ||
+                right.Start <= 0 || right.End > text.Length)
+                continue;
+
+            var start = right.Start;
+            while (start > 0 && text[start - 1] == ' ') start--;
+            if (start == right.Start) continue;
+            var left = tokens.LastOrDefault(token => token.End == start && token.Length > 0);
+            if (IsNominalBunParticle(tokens, left, right))
+                yield return new("kiwi.spacing", IssueKind.Spacing, new TextRange(start, right.Start - start), "");
+        }
+    }
+
     // Accept spacing candidates only at dependable boundaries.
     internal static IEnumerable<Candidate> Filter(string text, IReadOnlyList<Morpheme> tokens,
         IEnumerable<Candidate> candidates)
@@ -201,7 +239,8 @@ internal static partial class KiwiCandidates
         Morpheme? left, Morpheme? right)
     {
         if (candidate.Range.Length > 0)
-            return right is not null && right.Tag.StartsWith('J') && left?.Tag is "NNG" or "NNP" or "NNB" or "NP" or "NR"
+            return (right is not null && right.Tag.StartsWith('J') && left?.Tag is "NNG" or "NNP" or "NNB" or "NP" or "NR") ||
+                IsNominalBunParticle(tokens, left, right)
                 ? SuggestionReason.Particle : SuggestionReason.SingleMorpheme;
         if (left?.Tag == "MM" && right?.Tag is "NNG" or "NNB") return SuggestionReason.DeterminerNoun;
         if (left?.Tag == "NNG" && right?.Tag == "MM") return SuggestionReason.NounDeterminer;
@@ -225,7 +264,7 @@ internal static partial class KiwiCandidates
         ["그때", "이때", "저때", "그다음", "이날", "그날", "그해", "그달", "이곳", "그곳", "저곳", "그동안", "그사이"];
 
     private static readonly HashSet<string> IndependentAdverbs =
-        ["너무", "아주", "정말", "다시", "지금", "내일", "오늘", "빨리", "그냥", "이미", "아직"];
+        ["너무", "아주", "정말", "다시", "지금", "내일", "오늘", "빨리", "그냥", "이미", "아직", "제대로"];
 
     private static bool IsPredicate(Morpheme token) =>
         token.Tag.StartsWith("VV", StringComparison.Ordinal) ||
@@ -381,6 +420,7 @@ internal static partial class KiwiCandidates
             return candidate.Replacement.Length == 0 &&
                 ((left is not null && right is not null &&
                     right.Tag.StartsWith('J') && left.Tag is "NNG" or "NNP" or "NNB" or "NP" or "NR") ||
+                 IsNominalBunParticle(tokens, left, right) ||
                  tokens.Any(token => token.Start < gap.Start && token.End > gap.End && token.TypoCost == 0));
         }
 

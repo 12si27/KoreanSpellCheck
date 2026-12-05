@@ -145,7 +145,8 @@ internal sealed class SpellCheckSession
             .Where(candidate => basicTypos.Contains(candidate) ||
                 !protectedNames.Contains(text.Substring(candidate.Range.Start, candidate.Range.Length)))
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text))
-                .Union(KiwiCandidates.RequiredAuxiliarySpacing(tokens)));
+                .Union(KiwiCandidates.RequiredAuxiliarySpacing(tokens))
+                .Union(KiwiCandidates.RequiredParticleSpacing(text, tokens)));
 
         var filtered = KiwiCandidates.Filter(text, tokens, candidates).ToList();
         var determinerBoundaries = filtered.Where(candidate => candidate.Reason == SuggestionReason.DeterminerNoun &&

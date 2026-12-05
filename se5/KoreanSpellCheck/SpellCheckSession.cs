@@ -146,17 +146,20 @@ internal sealed class SpellCheckSession
         var determinerBoundaries = filtered.Where(candidate => candidate.Reason == SuggestionReason.DeterminerNoun &&
             tokens.Any(token => token.Start == candidate.Range.Start && token.Tag == "NNB"))
             .Select(candidate => candidate.Range.Start).ToHashSet();
-        // An ending can also span a boundary analyzed as an ending followed by
-        // a verb, as well as one analyzed as a modifier and dependent noun.
+        var predicateBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&
+            candidate.Range.Length == 0 &&
+            tokens.Any(token => token.End == candidate.Range.Start && token.Tag is "EC" or "EF") &&
+            tokens.Any(token => token.Start == candidate.Range.Start &&
+                (token.Tag.StartsWith("VV", StringComparison.Ordinal) || token.Tag.StartsWith("VA", StringComparison.Ordinal))))
+            .Select(candidate => candidate.Range.Start).ToHashSet();
+        // An ending or an intact word may span a proposed boundary.
         var ambiguousBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&
             candidate.Range.Length == 0 &&
-            ((tokens.Any(token => token.End == candidate.Range.Start && token.Tag == "ETM") &&
-              tokens.Any(token => token.Start == candidate.Range.Start && token.Tag == "NNB")) ||
-             (tokens.Any(token => token.End == candidate.Range.Start && token.Tag is "EC" or "EF") &&
-              tokens.Any(token => token.Start == candidate.Range.Start &&
-                  (token.Tag.StartsWith("VV", StringComparison.Ordinal) || token.Tag.StartsWith("VA", StringComparison.Ordinal))))))
+            tokens.Any(token => token.End == candidate.Range.Start && token.Tag == "ETM") &&
+            tokens.Any(token => token.Start == candidate.Range.Start && token.Tag == "NNB"))
             .Select(candidate => candidate.Range.Start).ToHashSet();
         ambiguousBoundaries.UnionWith(determinerBoundaries);
+        ambiguousBoundaries.UnionWith(predicateBoundaries);
         if (ambiguousBoundaries.Count > 0)
         {
             var alternatives = kiwi.AnalyzeAlternatives(text, 10);
@@ -171,9 +174,12 @@ internal sealed class SpellCheckSession
 
             ambiguousBoundaries.RemoveWhere(boundary =>
             {
-                if (determinerBoundaries.Contains(boundary))
-                    return !alternatives.Skip(1).Any(alternative => alternatives[0].Score - alternative.Score <= 3.0f &&
-                        HasIntactMorpheme(alternative, boundary));
+                var determiner = determinerBoundaries.Contains(boundary);
+                if ((determiner || predicateBoundaries.Contains(boundary)) &&
+                    alternatives.Skip(1).Any(alternative => alternatives[0].Score - alternative.Score <= 3.0f &&
+                        HasIntactMorpheme(alternative, boundary)))
+                    return false;
+                if (determiner) return true;
 
                 var right = tokens.FirstOrDefault(token => token.Start == boundary && token.Tag == "NNB");
                 // A subtitle ending at punctuation often lacks the rest of a

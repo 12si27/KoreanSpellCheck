@@ -197,6 +197,24 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
+    public void TreatsCloseCompoundVerbAnalysesAsAmbiguous()
+    {
+        const string original = "여기서 빠져나오면,\n고칠 수 있겠나?";
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = [new PluginParagraph { Text = original }],
+            },
+        });
+
+        Assert.Empty(session.Check(default));
+        var all = session.Check(default, excludeAmbiguous: false);
+        Assert.True(Assert.Single(all).Ambiguous);
+        Assert.Equal("여기서 빠져 나오면,\n고칠 수 있겠나?", session.Apply(all).Subtitle!.Paragraphs![0].Text);
+    }
+
+    [KiwiFact]
     public void TreatsSplitsInsideNamesRecognizedInOtherCuesAsAmbiguous()
     {
         var session = new SpellCheckSession(new PluginRequest

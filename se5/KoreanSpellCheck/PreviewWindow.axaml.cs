@@ -103,6 +103,13 @@ public partial class PreviewWindow : Window
         Resources["ReviewAccentSoft"] = new SolidColorBrush(Color.FromArgb((byte)(dark ? 70 : 46), accent.R, accent.G, accent.B));
         Resources["ReviewAccentHover"] = new SolidColorBrush(Shift(accent, 14));
         Resources["ReviewOnAccent"] = new SolidColorBrush(ContrastOnAccent(accent));
+        Resources["ReviewRowHover"] = new SolidColorBrush(Blend(background, accent, dark ? 0.32 : 0.12));
+        var checkFill = Blend(accent, dark ? Colors.White : Colors.Black, dark ? 0.25 : 0.13);
+        Resources["ReviewCheckFill"] = new SolidColorBrush(checkFill);
+        Resources["ReviewCheckMark"] = new SolidColorBrush(ContrastOnAccent(checkFill));
+        Resources["ReviewCheckBorder"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.57));
+        Resources["ReviewCheckHoverBorder"] = new SolidColorBrush(
+            dark ? Blend(checkFill, Colors.White, 0.48) : Blend(checkFill, Colors.Black, 0.30));
         Resources["ReviewSelected"] = new SolidColorBrush(Blend(background, accent, dark ? 0.6 : 0.23));
         Resources["ReviewMuted"] = new SolidColorBrush(Gray(lightness + (dark ? 122 : -157)));
         Resources["ReviewLink"] = new SolidColorBrush(Color.Parse(dark ? "#83B8F4" : "#2869A8"));
@@ -402,12 +409,10 @@ public partial class PreviewWindow : Window
     {
         var check = new CheckBox
         {
-            MinHeight = 0,
-            MinWidth = 0,
-            Padding = new Thickness(0),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
+        check.Classes.Add("review-check");
         AutomationProperties.SetName(check, _strings.Format(_strings.ApplyRowAutomationFormat, row.Cue));
         check.Bind(CheckBox.IsCheckedProperty, new Binding(nameof(SuggestionRow.Checked))
         {

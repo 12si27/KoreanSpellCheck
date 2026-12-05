@@ -38,7 +38,8 @@ public partial class DictionaryWindow : Window
         if (owner is not null)
         {
             Background = owner.Background;
-            foreach (var key in new[] { "ReviewSurface", "ReviewBorder", "ReviewFieldBorder", "ReviewButton", "ReviewHover", "ReviewAccent", "ReviewAccentSoft", "ReviewOnAccent", "ReviewSelected", "ReviewMuted" })
+            foreach (var key in new[] { "ReviewSurface", "ReviewBorder", "ReviewFieldBorder", "ReviewButton", "ReviewHover", "ReviewAccent", "ReviewAccentSoft", "ReviewOnAccent", "ReviewSelected", "ReviewMuted", "ReviewRowHover",
+                "ReviewCheckBorder", "ReviewCheckHoverBorder", "ReviewCheckFill", "ReviewCheckMark" })
                 Resources[key] = owner.Resources[key];
         }
         Title = T("교정 사전", "Correction dictionary");
@@ -50,7 +51,6 @@ public partial class DictionaryWindow : Window
         TargetLabel.Text = T("대상 표현", "Expression"); ReplacementLabel.Text = T("대체 표현", "Replacement");
         KindLabel.Text = T("교정 유형", "Correction type"); SpellingButton.Content = strings.SpellingKind; SpacingButton.Content = strings.SpacingKind; OtherButton.Content = strings.OtherKind;
         ReasonLabel.Text = T("제안 사유 (선택)", "Suggestion reason (optional)"); SaveEntryButton.Content = T("항목 저장", "Save entry");
-        EnableAllButton.Content = T("모두 활성화", "Enable all");
         CancelButton.Content = strings.Cancel;
         DoneButton.Content = T("저장", "Save");
         DiscardMessage.Text = T("교정 사전의 변경 사항을 저장하지 않고 닫을까요?", "Close without saving dictionary changes?");
@@ -79,7 +79,7 @@ public partial class DictionaryWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(5, 0, 0, 0),
         };
-        check.Classes.Add("entry-toggle");
+        check.Classes.Add("review-check");
         AutomationProperties.SetName(check, label);
         check.Click += (_, _) =>
         {
@@ -144,7 +144,7 @@ public partial class DictionaryWindow : Window
         Editor.IsVisible = !_showDefaults || _editing >= 0;
         Editor.IsEnabled = !_showDefaults;
         SaveEntryButton.IsVisible = !_showDefaults;
-        EnableAllButton.IsEnabled = _disabledDefaults.Count > 0 || _entries.Any(entry => !entry.Enabled);
+        UpdateRuleToggle();
         ExcludeButton.Classes.Set("active", _action == DictionaryAction.Exclude);
         ReplaceButton.Classes.Set("active", _action == DictionaryAction.Replace);
         SpellingButton.Classes.Set("active", _kind == IssueKind.Spelling);
@@ -194,12 +194,40 @@ public partial class DictionaryWindow : Window
         Refresh(Math.Min(index, _entries.Count - 1));
     }
 
-    private void OnEnableAll(object? s, RoutedEventArgs e)
+    private int CheckedRules => _defaults.Count(entry => !_disabledDefaults.Contains(entry.Key)) +
+        _entries.Count(entry => entry.Enabled);
+
+    private int TotalRules => _defaults.Count + _entries.Count;
+
+    private void UpdateRuleToggle()
     {
-        if (!StageEntry()) return;
-        _disabledDefaults.Clear();
+        var checkedRules = CheckedRules;
+        var activeRules = CorrectionDictionary.EnabledEntries(_defaults, new(_entries, _disabledDefaults)).Count;
+        UseRules.IsEnabled = TotalRules > 0;
+        UseRules.IsChecked = checkedRules == 0 ? false : checkedRules == TotalRules ? true : null;
+        var label = T($"{activeRules:N0}개 규칙 사용",
+            activeRules == 1 ? "1 rule in use" : $"{activeRules:N0} rules in use");
+        UseRules.Content = label;
+        AutomationProperties.SetName(UseRules, label);
+    }
+
+    private void OnToggleRules(object? s, RoutedEventArgs e)
+    {
+        if (!StageEntry())
+        {
+            UpdateRuleToggle();
+            return;
+        }
+
+        var enable = CheckedRules < TotalRules;
+        var defaultKeys = _defaults.Select(entry => entry.Key);
+        if (enable)
+            _disabledDefaults.ExceptWith(defaultKeys);
+        else
+            _disabledDefaults.UnionWith(defaultKeys);
+
         for (var i = 0; i < _entries.Count; i++)
-            _entries[i] = _entries[i] with { Enabled = true };
+            _entries[i] = _entries[i] with { Enabled = enable };
         Refresh(_editing);
     }
 

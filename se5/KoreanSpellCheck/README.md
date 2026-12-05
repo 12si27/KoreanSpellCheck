@@ -40,7 +40,7 @@ The upstream release workflow and plugin index are maintained in the Subtitle Ed
 
 ## Correction dictionary
 
-The correction dictionary can exclude expressions or propose replacements with a correction type and an optional explanation. Built-in entries can be enabled or disabled, and the Custom tab supports adding, editing, and deleting entries. Enable all checks entries in both tabs. Save applies the changes and stores them in the user's local Subtitle Edit settings.
+The correction dictionary can exclude expressions or propose replacements with a correction type and an optional explanation. Built-in entries can be enabled or disabled, and the Custom tab supports adding, editing, and deleting entries. The rule count checkbox toggles entries in both tabs and shows how many rules are active. Save applies the changes and stores them in the user's local Subtitle Edit settings.
 
 The bundled entries are maintained in `default-dictionary.json` and embedded in the plugin. New bundled entries become available to existing users. A custom entry with the same action and expression takes precedence over the built-in entry.
 

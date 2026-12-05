@@ -2,6 +2,7 @@
         x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.DictionaryWindow"
         Width="760" Height="590" MinWidth="650" MinHeight="500" WindowStartupLocation="CenterOwner">
     <Window.Styles>
+        <StyleInclude Source="avares://KoreanSpellCheck/ReviewCheckBox.axaml" />
         <Style Selector="Button">
             <Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="15,5"/>
             <Setter Property="CornerRadius" Value="5"/><Setter Property="Background" Value="{DynamicResource ReviewButton}"/>
@@ -10,37 +11,11 @@
         <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewHover}"/></Style>
         <Style Selector="Button.active /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewAccentSoft}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}"/></Style>
         <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewAccent}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}"/><Setter Property="Foreground" Value="{DynamicResource ReviewOnAccent}"/></Style>
-        <Style Selector="CheckBox.entry-toggle">
-            <Setter Property="MinWidth" Value="34"/>
-            <Setter Property="MinHeight" Value="34"/>
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Background="Transparent">
-                        <Border x:Name="Box" Width="17" Height="17" CornerRadius="4"
-                                BorderThickness="1" BorderBrush="{DynamicResource ReviewFieldBorder}"
-                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Path x:Name="Mark" IsVisible="False" Data="M 0,4 L 4,8 L 11,0"
-                                  Stroke="{DynamicResource ReviewOnAccent}" StrokeThickness="1.6"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="CheckBox.entry-toggle:checked /template/ Border#Box">
-            <Setter Property="Background" Value="{DynamicResource ReviewAccent}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}"/>
-        </Style>
-        <Style Selector="CheckBox.entry-toggle:checked /template/ Path#Mark">
-            <Setter Property="IsVisible" Value="True"/>
-        </Style>
-        <Style Selector="CheckBox.entry-toggle:focus-visible /template/ Border#Box, CheckBox.entry-toggle:pointerover /template/ Border#Box">
-            <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccentHover}"/>
-        </Style>
         <Style Selector="TextBox"><Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="9,6"/><Setter Property="CornerRadius" Value="5"/><Setter Property="Background" Value="{DynamicResource ReviewSurface}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewFieldBorder}"/><Setter Property="BorderThickness" Value="1"/></Style>
         <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewSelected}"/></Style>
-        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewHover}"/></Style>
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewRowHover}"/></Style>
+        <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewSelected}"/></Style>
         <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,5"/></Style>
     </Window.Styles>
     <Grid>
@@ -75,7 +50,8 @@
             </Border>
         </Grid>
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
-            <Button x:Name="EnableAllButton" HorizontalAlignment="Left" Click="OnEnableAll"/>
+            <CheckBox x:Name="UseRules" Classes="review-check" IsThreeState="True"
+                      HorizontalAlignment="Left" Click="OnToggleRules"/>
             <Button Grid.Column="1" Margin="0,0,8,0" x:Name="CancelButton" Click="OnCancel"/>
             <Button Grid.Column="2" x:Name="DoneButton" Classes="accent" Click="OnDone"/>
         </Grid>

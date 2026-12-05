@@ -12,6 +12,7 @@ using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Projektanker.Icons.Avalonia;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using SubtitleEdit.Plugins.Shared;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
@@ -58,7 +59,8 @@ public partial class PreviewWindow : Window
             Position = new PixelPoint(placement.X, placement.Y);
         }
 
-        Title = _strings.Title;
+        var version = ReadPluginVersion();
+        Title = version is null ? _strings.Title : $"{_strings.Title} v{version}";
         Status.Text = _strings.LoadingModel;
         LoadingText.Text = _strings.LoadingModel;
         LanguagePromptTitle.Text = _strings.LanguageWarningTitle;
@@ -109,6 +111,20 @@ public partial class PreviewWindow : Window
 
         Results.ItemTemplate = new FuncDataTemplate<SuggestionRow>((row, _) => row is null ? null : BuildRow(row));
         Results.SelectionChanged += (_, _) => UpdateReasons();
+    }
+
+    private static string? ReadPluginVersion()
+    {
+        try
+        {
+            using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "plugin.json")));
+            return manifest.RootElement.TryGetProperty("version", out var version) && version.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(version.GetString()) ? version.GetString() : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     protected override async void OnOpened(EventArgs e)

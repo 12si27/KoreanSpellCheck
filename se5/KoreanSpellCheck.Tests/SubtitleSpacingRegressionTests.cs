@@ -272,6 +272,40 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("찾았을런지")]
+    [InlineData("먹을른지")]
+    public void BundledRulesCorrectMisspelledEulNeunJi(string original)
+    {
+        var defaults = CorrectionDictionary.Defaults();
+        var result = Assert.Single(CorrectionDictionary.Apply(original, [], [], defaults));
+        Assert.Equal(IssueKind.Spelling, result.Kind);
+        Assert.Equal("을는지", result.Replacement);
+        Assert.Equal(new TextRange(original.Length - 3, 3), result.Range);
+        Assert.Empty(CorrectionDictionary.Apply(original[..result.Range.Start] + result.Replacement, [], [], defaults));
+    }
+
+    [Fact]
+    public void EndingDictionaryRulesPreserveAdjacentTypoCorrection()
+    {
+        const string text = "찾앗을런지";
+        Candidate typo = new("kiwi.basic-typo", IssueKind.Spelling, new TextRange(1, 1), "았");
+        var results = CorrectionDictionary.Apply(text, [], [typo], CorrectionDictionary.Defaults());
+        Assert.Equal(2, results.Count);
+        Assert.Contains(typo, results);
+        Assert.Contains(results, candidate => candidate.Range == new TextRange(2, 3) && candidate.Replacement == "을는지");
+    }
+
+    [Theory]
+    [InlineData("그런지")]
+    [InlineData("이런지")]
+    [InlineData("런지 자세")]
+    [InlineData("찾았을는지")]
+    public void EndingDictionaryRulesPreserveOtherWords(string text)
+    {
+        Assert.Empty(CorrectionDictionary.Apply(text, [], [], CorrectionDictionary.Defaults()));
+    }
+
+    [Theory]
     [InlineData("다시한번", "다시 한번")]
     [InlineData("더이상", "더 이상")]
     [InlineData("전부다", "전부 다")]

@@ -776,5 +776,21 @@
     "Replacement": "내 거야",
     "Kind": "Spelling",
     "Reason": "소유를 나타내는 ‘내 거야’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "을런지",
+    "Replacement": "을는지",
+    "Kind": "Spelling",
+    "Reason": "‘-을는지’가 올바른 어미입니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "을른지",
+    "Replacement": "을는지",
+    "Kind": "Spelling",
+    "Reason": "‘-을는지’가 올바른 어미입니다.",
+    "MatchInsideWord": true
   }
 ]

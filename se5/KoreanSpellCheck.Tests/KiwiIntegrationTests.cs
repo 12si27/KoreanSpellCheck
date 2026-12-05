@@ -556,6 +556,33 @@ public sealed class KiwiIntegrationTests
             response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
     }
 
+    [KiwiFact]
+    public void RegressionsFromThirdSubtitleSample()
+    {
+        (string Original, string ExpectedFragment)[] cases =
+        [
+            ("네 삶은 네가 만들어 가는 거란다", "네 삶은 네가 만들어 가는 거란다"),
+            ("칼엘이 네 본모습을 본다면...", "본모습을"),
+            ("왜냐면 긴팔을 입든 안 입든 딱 쾌적한", "긴팔을 입든"),
+            ("그녀는 아직 경험할게\n많은 어린아이와 같아", "경험할 게\n많은"),
+            ("넌 칼엘에게 속아 영웅이라도 된줄알았고", "된 줄 알았고"),
+            ("카라, 트랙터 고치는거좀 도와줄래?", "고치는 거 좀"),
+            ("카라랑 있는거좀 방해하지 말아줄래?", "있는 거 좀"),
+            ("클락, 지미가 카라한테 고백안할거같아", "할 거 같아"),
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = cases.Select(item => new PluginParagraph { Text = item.Original }).ToList(),
+            },
+        });
+        var suggestions = session.Check(default);
+        var output = session.Apply(suggestions).Subtitle!.Paragraphs!;
+        for (var index = 0; index < cases.Length; index++)
+            Assert.Contains(cases[index].ExpectedFragment, output[index].Text);
+    }
+
     private sealed class KiwiFactAttribute : FactAttribute
     {
         public KiwiFactAttribute()

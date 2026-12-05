@@ -185,9 +185,9 @@
   {
     "Action": "Replace",
     "Target": "서슴치않고",
-    "Replacement": "서슴지",
+    "Replacement": "서슴지 않고",
     "Kind": "Spelling",
-    "Reason": "‘서슴다’에 ‘-지’가 붙으면 ‘서슴지’로 적습니다."
+    "Reason": "‘서슴다’에 ‘-지’가 붙으면 ‘서슴지’로 적고, 뒤의 ‘않고’는 띄어 씁니다."
   },
   {
     "Action": "Replace",
@@ -468,5 +468,291 @@
     "Replacement": "일찍이",
     "Kind": "Spelling",
     "Reason": "부사 ‘일찍’에 ‘-이’가 붙은 말이므로 ‘일찍이’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "됀",
+    "Replacement": "된",
+    "Kind": "Spelling",
+    "Reason": "‘되다’의 어간 ‘되-’에 ‘-ㄴ’이 붙으면 ‘된’으로 적습니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "됄",
+    "Replacement": "될",
+    "Kind": "Spelling",
+    "Reason": "‘되다’의 어간 ‘되-’에 ‘-ㄹ’이 붙을 때는 ‘될’으로 적습니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "됌",
+    "Replacement": "됨",
+    "Kind": "Spelling",
+    "Reason": "‘되다’의 어간 ‘되-’에 ‘-ㅁ’이 붙을 때는 ‘됨’으로 적습니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "됍",
+    "Replacement": "됩",
+    "Kind": "Spelling",
+    "Reason": "‘되다’에 ‘-ㅂ니다’가 붙으면 ‘됩니다’로 적습니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "됏",
+    "Replacement": "됐",
+    "Kind": "Spelling",
+    "Reason": "‘되었-’을 줄여 쓸 때는 ‘됐-’으로 적습니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "돼어",
+    "Replacement": "되어",
+    "Kind": "Spelling",
+    "Reason": "‘돼’에 이미 ‘-어’가 들어 있으므로 본말은 ‘되어’로 적습니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "돼었",
+    "Replacement": "되었",
+    "Kind": "Spelling",
+    "Reason": "‘되-’에 과거를 나타내는 ‘-었-’이 붙으면 ‘되었-’으로 적습니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "되서",
+    "Replacement": "돼서",
+    "Kind": "Spelling",
+    "Reason": "‘되어서’가 줄어든 형태는 ‘돼서’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "돼고",
+    "Replacement": "되고",
+    "Kind": "Spelling",
+    "Reason": "‘되다’에 ‘-고’이 붙으면 ‘되고’으로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "돼는",
+    "Replacement": "되는",
+    "Kind": "Spelling",
+    "Reason": "‘되다’에 ‘-는’이 붙으면 ‘되는’으로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "돼면",
+    "Replacement": "되면",
+    "Kind": "Spelling",
+    "Reason": "‘되다’에 ‘-면’이 붙으면 ‘되면’으로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "오랜동안",
+    "Replacement": "오랫동안",
+    "Kind": "Spelling",
+    "Reason": "긴 시간 동안을 뜻하는 한 단어는 ‘오랫동안’으로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "폭팔",
+    "Replacement": "폭발",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘폭발’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "넉두리",
+    "Replacement": "넋두리",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘넋두리’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "낭떨어지",
+    "Replacement": "낭떠러지",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘낭떠러지’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "뒤치닥거리",
+    "Replacement": "뒤치다꺼리",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘뒤치다꺼리’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "헛점",
+    "Replacement": "허점",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘허점’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "뒷꿈치",
+    "Replacement": "뒤꿈치",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘뒤꿈치’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "뒷풀이",
+    "Replacement": "뒤풀이",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘뒤풀이’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "들녁",
+    "Replacement": "들녘",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘들녘’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "머릿말",
+    "Replacement": "머리말",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘머리말’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "단촐하다",
+    "Replacement": "단출하다",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘단출하다’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "넙적다리",
+    "Replacement": "넓적다리",
+    "Kind": "Spelling",
+    "Reason": "올바른 표기는 ‘넓적다리’입니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "할께",
+    "Replacement": "할게",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-ㄹ게’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "갈께",
+    "Replacement": "갈게",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-ㄹ게’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "올께",
+    "Replacement": "올게",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-ㄹ게’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "볼께",
+    "Replacement": "볼게",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-ㄹ게’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "줄께",
+    "Replacement": "줄게",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-ㄹ게’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "먹을께",
+    "Replacement": "먹을게",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-을게’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "있을께",
+    "Replacement": "있을게",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-을게’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "할께요",
+    "Replacement": "할게요",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-ㄹ게요’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "갈께요",
+    "Replacement": "갈게요",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-ㄹ게요’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "줄께요",
+    "Replacement": "줄게요",
+    "Kind": "Spelling",
+    "Reason": "약속이나 의지를 나타내는 말은 ‘-ㄹ게요’로 적습니다."
+  },
+  {
+    "Action": "Replace",
+    "Target": "헀",
+    "Replacement": "했",
+    "Kind": "Spelling",
+    "Reason": "자판 입력 오류로 보이는 ‘헀’을 ‘했’으로 고칩니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "넀",
+    "Replacement": "냈",
+    "Kind": "Spelling",
+    "Reason": "자판 입력 오류로 보이는 ‘넀’을 ‘냈’으로 고칩니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "꺴",
+    "Replacement": "깼",
+    "Kind": "Spelling",
+    "Reason": "자판 입력 오류로 보이는 ‘꺴’을 ‘깼’으로 고칩니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "뺴",
+    "Replacement": "빼",
+    "Kind": "Spelling",
+    "Reason": "자판 입력 오류로 보이는 ‘뺴’을 ‘빼’으로 고칩니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "쩄",
+    "Replacement": "쨌",
+    "Kind": "Spelling",
+    "Reason": "자판 입력 오류로 보이는 ‘쩄’을 ‘쨌’으로 고칩니다.",
+    "MatchInsideWord": true
+  },
+  {
+    "Action": "Replace",
+    "Target": "뵜",
+    "Replacement": "뵀",
+    "Kind": "Spelling",
+    "Reason": "자판 입력 오류로 보이는 ‘뵜’을 ‘뵀’으로 고칩니다.",
+    "MatchInsideWord": true
   }
 ]

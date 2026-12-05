@@ -71,6 +71,47 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
+    public void ExpandedDictionaryCorrectsTyposWithoutChangingAmbiguousExpressions()
+    {
+        (string Original, string Corrected)[] cases =
+        [
+            ("<i>준비가됀 상태</i>", "<i>준비가된 상태</i>"),
+            ("내일이면 끝날 거야. 벌써 다 헀어.", "내일이면 끝날 거야. 벌써 다 했어."),
+            ("계획이 돼면 말해 줘.", "계획이 되면 말해 줘."),
+            ("그렇게 돼었구나.", "그렇게 되었구나."),
+            ("<i>서슴치않고</i>", "<i>서슴지 않고</i>"),
+            ("폭팔이 일어났어.", "폭발이 일어났어."),
+            ("잠깐 볼께. 먼저 갈께요.", "잠깐 볼게. 먼저 갈게요."),
+            ("제가 먼저 먹을께.", "제가 먼저 먹을게."),
+            ("어제 그분을 뵜어.", "어제 그분을 뵀어."),
+            ("오랜동안 기다렸어.", "오랫동안 기다렸어."),
+            ("이건 계약 연애인 거야.", "이건 계약 연애인 거야."),
+            ("소설 ‘연애인’을 읽었어.", "소설 ‘연애인’을 읽었어."),
+            ("선생님께 됫박을 드릴게.", "선생님께 됫박을 드릴게."),
+            ("아, 왠걸 골랐어?", "아, 왠걸 골랐어?"),
+            ("벽지를 떈 자국이라 눈을 떌 수 없네.", "벽지를 떈 자국이라 눈을 떌 수 없네."),
+            ("그분꺠 인사해.", "그분꺠 인사해."),
+            ("진짜아? 오랜 동안 기다렸어.", "진짜아? 오랜 동안 기다렸어."),
+        ];
+
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = cases.Select(item => new PluginParagraph { Text = item.Original }).ToList(),
+            },
+        });
+        var suggestions = session.Check(default, dictionary: CorrectionDictionary.Defaults());
+        var dictionaryOnly = suggestions.Where(item => item.Candidate.Reason == SuggestionReason.Dictionary);
+        var output = session.Apply(dictionaryOnly).Subtitle!.Paragraphs!;
+        Assert.Equal(cases.Select(item => item.Corrected), output.Select(paragraph => paragraph.Text));
+
+        Assert.Single(suggestions, item => item.Source.ParagraphIndex == 4);
+        Assert.Contains(suggestions, item => item.Source.ParagraphIndex == 15 &&
+            item.Original == "꺠" && item.Candidate.Replacement == "께");
+    }
+
+    [KiwiFact]
     public void KeepsAmbiguousEndingsAcrossSubtitleLines()
     {
         string[] originals =

@@ -32,21 +32,47 @@
                 <ListBox x:Name="Entries" Background="Transparent" BorderThickness="0" Padding="0" SelectionChanged="OnSelect"/>
             </Border>
             <Border Grid.Column="1" Margin="14,0,0,0" Background="{DynamicResource ReviewSurface}" BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="7" Padding="16">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="12">
+                <Grid RowDefinitions="*,Auto">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                         <StackPanel x:Name="Editor" Spacing="12">
-                        <StackPanel><TextBlock x:Name="ActionLabel" Classes="label"/><StackPanel Orientation="Horizontal" Spacing="6"><Button x:Name="ExcludeButton" Click="OnExclude"/><Button x:Name="ReplaceButton" Click="OnReplace"/></StackPanel></StackPanel>
-                        <StackPanel><TextBlock x:Name="TargetLabel" Classes="label"/><TextBox x:Name="Target"/></StackPanel>
-                        <StackPanel x:Name="ReplacementFields" Spacing="12">
-                            <StackPanel><TextBlock x:Name="ReplacementLabel" Classes="label"/><TextBox x:Name="Replacement"/></StackPanel>
-                            <StackPanel><TextBlock x:Name="KindLabel" Classes="label"/><WrapPanel><Button x:Name="SpellingButton" Margin="0,0,6,4" Click="OnSpelling"/><Button x:Name="SpacingButton" Margin="0,0,6,4" Click="OnSpacing"/><Button x:Name="OtherButton" Margin="0,0,6,4" Click="OnOther"/></WrapPanel></StackPanel>
-                            <StackPanel><TextBlock x:Name="ReasonLabel" Classes="label"/><TextBox x:Name="Reason" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="65"/></StackPanel>
+                            <StackPanel>
+                                <TextBlock x:Name="ActionLabel" Classes="label"/>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Button x:Name="ExcludeButton" Click="OnExclude"/>
+                                    <Button x:Name="ReplaceButton" Click="OnReplace"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock x:Name="TargetLabel" Classes="label"/>
+                                <TextBox x:Name="Target"/>
+                            </StackPanel>
+                            <StackPanel x:Name="ReplacementFields" Spacing="12">
+                                <StackPanel>
+                                    <TextBlock x:Name="ReplacementLabel" Classes="label"/>
+                                    <TextBox x:Name="Replacement"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock x:Name="KindLabel" Classes="label"/>
+                                    <WrapPanel>
+                                        <Button x:Name="SpellingButton" Margin="0,0,6,4" Click="OnSpelling"/>
+                                        <Button x:Name="SpacingButton" Margin="0,0,6,4" Click="OnSpacing"/>
+                                        <Button x:Name="OtherButton" Margin="0,0,6,4" Click="OnOther"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock x:Name="ReasonLabel" Classes="label"/>
+                                    <TextBox x:Name="Reason" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="65"/>
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
-                        </StackPanel>
-                        <TextBlock x:Name="Error" Foreground="{DynamicResource ReviewMuted}" TextWrapping="Wrap"/>
-                        <Button x:Name="SaveEntryButton" Classes="accent" HorizontalAlignment="Right" Click="OnSaveEntry"/>
-                    </StackPanel>
-                </ScrollViewer>
+                    </ScrollViewer>
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                        <TextBlock x:Name="Error" Foreground="{DynamicResource ReviewMuted}"
+                                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" x:Name="SaveEntryButton" Classes="accent" Margin="12,10,0,0"
+                                VerticalAlignment="Bottom" Click="OnSaveEntry"/>
+                    </Grid>
+                </Grid>
             </Border>
         </Grid>
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">

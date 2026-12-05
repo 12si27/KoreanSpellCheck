@@ -240,6 +240,27 @@ internal static partial class KiwiCandidates
         var right = tokens.FirstOrDefault(token => token.Start == boundary && token.Length > 0);
         if (left is null || right is null) return false;
 
+        // These joined forms can be pronouns (이걸로) or established compounds
+        // (한마디). Do not force a determiner/noun split in normal mode.
+        if (left is { Tag: "MM", Form: "이" or "그" or "저", TypoCost: 0 } &&
+            right.Tag is "NNG" or "NNB" && right.Length == 1 &&
+            text[boundary] is '거' or '걸' or '게' or '건' &&
+            left.Length == 1 && text[boundary - 1].ToString() == left.Form)
+            return true;
+
+        if (left is { Tag: "MM", Form: "한", TypoCost: 0 } &&
+            right is { Tag: "NNG" or "NNB", Form: "마디", TypoCost: 0 } &&
+            text.AsSpan(left.Start, right.End - left.Start).SequenceEqual("한마디"))
+            return true;
+
+        // 에선 may be 에서는, not 에 + 서다. Keep the possible split
+        // available for the literal standing interpretation (앞에 선 사람).
+        if (left is { Tag: "JKB", Form: "에", TypoCost: 0 } &&
+            right is { Tag: "VV", Form: "서", TypoCost: 0 } &&
+            text[boundary - 1] == '에' && text[boundary] == '선' &&
+            (boundary + 1 == text.Length || !char.IsLetterOrDigit(text[boundary + 1])))
+            return true;
+
         if (left.Tag == "ETM" && right.Tag == "NNB" &&
             (right.Form is "거" or "것" or "걸" or "게") &&
             (text[boundary] == '걸' || (text[boundary] == '게' && (left.Form is "ᆯ" or "ㄹ" or "을"))))

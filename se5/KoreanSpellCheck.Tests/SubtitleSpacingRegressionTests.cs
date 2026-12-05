@@ -60,6 +60,12 @@ public sealed class SubtitleSpacingRegressionTests
     [InlineData("껴|앉은 모습", "어", "EC", "앉", "VV", true)]
     [InlineData("먹고|갔다.", "고", "EC", "가", "VV", false)]
     [InlineData("꿈에서|본", "에서", "JKB", "보", "VV", false)]
+    [InlineData("앞에|선 말이다", "에", "JKB", "서", "VV", true)]
+    [InlineData("앞에|선다", "에", "JKB", "서", "VV", false)]
+    [InlineData("이|걸로 미스터 M은", "이", "MM", "걸", "NNG", true)]
+    [InlineData("그|게 좋아", "그", "MM", "게", "NNG", true)]
+    [InlineData("저|건 뭐야", "저", "MM", "건", "NNG", true)]
+    [InlineData("이|책을 줘", "이", "MM", "책", "NNG", false)]
     public void ProtectsRiskyBoundariesWithoutSuppressingSafeOnes(string marked,
         string leftForm, string leftTag, string rightForm, string rightTag, bool expected)
     {
@@ -73,6 +79,17 @@ public sealed class SubtitleSpacingRegressionTests
         var candidate = new Candidate("kiwi.spacing", IssueKind.Spacing, new(boundary, 0), " ",
             leftTag == "ETM" ? SuggestionReason.EndingNoun : SuggestionReason.WordBoundary);
         Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
+    [Fact]
+    public void KeepsJoinedHanMadiAsAmbiguous()
+    {
+        var analysis = Assert.Single(AnalysisText.FromCue(0, "한마디도 못했다"));
+        Morpheme[] tokens = [new(0, 1, "한", "MM", 0), new(1, 2, "마디", "NNG", 0),
+            new(3, 1, "도", "JX", 0)];
+        var candidate = Assert.Single(KiwiCandidates.Filter(analysis.Text, tokens,
+            KiwiCandidates.Spacing(analysis.Text, "한 마디도 못했다")));
+        Assert.True(KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
     }
 
     [Theory]

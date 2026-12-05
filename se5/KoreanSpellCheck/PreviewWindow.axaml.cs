@@ -364,6 +364,7 @@ public partial class PreviewWindow : Window
         DiscardPromptMessage.Text = _strings.IsKorean
             ? "교정 사전을 변경하면 선택과 직접 수정한 내용이 초기화됩니다. 계속할까요?"
             : "Changing the dictionary resets selections and edits. Continue?";
+        KeepEditingButton.Content = _strings.Cancel;
         DiscardButton.Content = _strings.Continue;
         MainContent.IsEnabled = false;
         CancelButton.IsCancel = false;
@@ -454,6 +455,7 @@ public partial class PreviewWindow : Window
             CancelButton.IsCancel = false;
             Apply.IsDefault = false;
             DiscardPromptMessage.Text = _strings.DiscardChangesPrompt;
+            KeepEditingButton.Content = _strings.ContinueEditing;
             DiscardButton.Content = _strings.Close;
             DiscardPrompt.IsVisible = true;
             KeepEditingButton.IsCancel = true;

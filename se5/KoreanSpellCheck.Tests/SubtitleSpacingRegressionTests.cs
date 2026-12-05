@@ -107,6 +107,69 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("프린트되어있는데", "프린트", "되", 2, "있", "VX")]
+    [InlineData("프린트되어있는데", "프린트", "되", 2, "있", "VA")]
+    [InlineData("연결돼있다", "연결", "되", 1, "있", "VX")]
+    [InlineData("저장되어있다", "저장", "되", 2, "있", "VX")]
+    [InlineData("설명해주다", "설명", "하", 1, "주", "VX")]
+    [InlineData("준비해두다", "준비", "하", 1, "두", "VV")]
+    [InlineData("정리해놓다", "정리", "하", 1, "놓", "VX")]
+    [InlineData("발사해버린", "발사", "하", 1, "버리", "VX")]
+    [InlineData("말하여보다", "말", "하", 2, "보", "VX")]
+    public void RequiresSpacingAfterLongDerivedPredicate(string text, string root, string suffix,
+        int conjugationLength, string auxiliary, string tag)
+    {
+        var boundary = root.Length + conjugationLength;
+        var analysis = Assert.Single(AnalysisText.FromCue(0, text));
+        Morpheme[] tokens =
+        [
+            new(0, root.Length, root, "NNG", 0),
+            new(root.Length, 1, suffix, "XSV", 0),
+            new(boundary - 1, 1, text[boundary - 1] == '여' ? "여" : "어", "EC", 0),
+            new(boundary, auxiliary.Length, auxiliary, tag, 0),
+        ];
+        var candidate = Assert.Single(KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.RequiredAuxiliarySpacing(tokens)));
+        Assert.Equal(boundary, candidate.Range.Start);
+        Assert.Equal(SuggestionReason.Auxiliary, candidate.Reason);
+        Assert.False(KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
+    [Theory]
+    [InlineData("프린트되어있다", "프린트되", 4, 5, "있")]
+    [InlineData("준비해두다", "준비하", 3, 3, "두")]
+    public void RecognizesLexicalizedDerivedPredicate(string text, string stem, int length,
+        int boundary, string auxiliary)
+    {
+        Morpheme[] tokens = [new(0, length, stem, "VV", 0),
+            new(boundary - 1, 1, "어", "EC", 0), new(boundary, 1, auxiliary, "VX", 0)];
+        var candidate = Assert.Single(KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.RequiredAuxiliarySpacing(tokens)));
+        Assert.Equal(boundary, candidate.Range.Start);
+        Assert.Equal(SuggestionReason.Auxiliary, candidate.Reason);
+    }
+
+    [Fact]
+    public void DoesNotForceSpacingInsideOptionalOrJoinedForms()
+    {
+        Morpheme[] simple = [new(0, 1, "되", "VV", 0), new(1, 1, "어", "EC", 0),
+            new(2, 1, "있", "VX", 0)];
+        Assert.Empty(KiwiCandidates.RequiredAuxiliarySpacing(simple));
+
+        Morpheme[] shortDerived = [new(0, 1, "일", "NNG", 0), new(1, 1, "하", "XSV", 0),
+            new(1, 1, "어", "EC", 0), new(2, 1, "두", "VX", 0)];
+        Assert.Empty(KiwiCandidates.RequiredAuxiliarySpacing(shortDerived));
+
+        Morpheme[] adjective = [new(0, 2, "궁금", "XR", 0), new(2, 1, "하", "XSA", 0),
+            new(2, 1, "어", "EC", 0), new(3, 1, "하", "VX", 0)];
+        Assert.Empty(KiwiCandidates.RequiredAuxiliarySpacing(adjective));
+
+        Morpheme[] alreadySpaced = [new(0, 2, "설명", "NNG", 0), new(2, 1, "하", "XSV", 0),
+            new(2, 1, "어", "EC", 0), new(4, 1, "주", "VX", 0)];
+        Assert.Empty(KiwiCandidates.RequiredAuxiliarySpacing(alreadySpaced));
+    }
+
+    [Theory]
     [InlineData("탈거야", true)]
     [InlineData("탈거다", true)]
     [InlineData("탈거예요", true)]

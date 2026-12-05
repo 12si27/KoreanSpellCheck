@@ -162,20 +162,35 @@ internal static partial class KiwiCandidates
         left is { Tag: "EC", Form: "어야" or "아야" or "여야", TypoCost: 0 } &&
         right is { Tag: "VX", Form: "하", TypoCost: 0 };
 
-    // A derived predicate with a surface stem of at least three syllables
-    // (분해해, 생각해) cannot take the optionally joined auxiliary 보다.
-    // Kiwi may tag the same 보다 as either VV or VX.
+    // A derived predicate conjugated to at least three surface syllables
+    // must be separated from these auxiliaries (생각해 보다, 프린트되어 있다).
+    // A small allowlist avoids such joined formations as 궁금해하다.
     private static bool IsRequiredDerivedAuxiliarySpacing(IReadOnlyList<Morpheme> tokens,
         Morpheme? left, Morpheme? right)
     {
         if (left is not { Tag: "EC", Form: "아" or "어" or "여", TypoCost: 0 } ||
-            right is not { Tag: "VV" or "VX", Form: "보", TypoCost: 0 } || left.End != right.Start)
+            right is not { Form: "보" or "있" or "주" or "두" or "놓" or "버리", TypoCost: 0 } ||
+            (right.Tag != "VX" && !IsPredicate(right)) || left.End != right.Start)
             return false;
 
-        return tokens.Any(suffix => suffix is { Tag: "XSV" or "XSA", Form: "하", TypoCost: 0 } &&
-            suffix.End == left.End && suffix.Start <= left.Start &&
+        // The suffix and ending may occupy separate syllables (되어, 하여)
+        // or overlap in a contraction (돼, 해).
+        bool EndsBeforeAuxiliary(Morpheme stem) =>
+            stem.Length > 0 && stem.TypoCost == 0 && stem.Start <= left.Start &&
+            (stem.End == left.Start || stem.End == left.End);
+
+        if (tokens.Any(suffix => suffix is { Tag: "XSV" or "XSA", Form: "하" or "되" } &&
+            EndsBeforeAuxiliary(suffix) &&
             tokens.Any(root => root.End == suffix.Start && root.Tag is "NNG" or "XR" &&
-                root.Length >= 2 && root.TypoCost == 0 && left.End - root.Start >= 3));
+                root.Length > 0 && root.TypoCost == 0 && left.End - root.Start >= 3)))
+            return true;
+
+        // Kiwi may analyze a lexicalized -하다/-되다 predicate as one token
+        // instead of exposing its derivational suffix. Retain the same length
+        // and ending constraints in that representation.
+        return tokens.Any(stem => IsPredicate(stem) && stem.Form.Length > 1 &&
+            stem.Form.All(IsHangul) && (stem.Form.EndsWith('하') || stem.Form.EndsWith('되')) &&
+            EndsBeforeAuxiliary(stem) && left.End - stem.Start >= 3);
     }
 
     private static bool IsNominalBunParticle(IReadOnlyList<Morpheme> tokens, Morpheme? left, Morpheme? right) =>

@@ -529,6 +529,33 @@ public sealed class KiwiIntegrationTests
             Assert.Contains(cases[index].ExpectedFragment, output[index].Text);
     }
 
+    [KiwiFact]
+    public void SeparatesAuxiliariesAfterLongDerivedPredicates()
+    {
+        (string Original, string Expected)[] examples =
+        [
+            ("정말? 네 옆구리에 비모라고 프린트되어있는데?",
+                "정말? 네 옆구리에 비모라고 프린트되어 있는데?"),
+            ("파일이 저장되어있다.", "파일이 저장되어 있다."),
+            ("연결돼있다.", "연결돼 있다."),
+            ("설명해주다.", "설명해 주다."),
+            ("준비해두다.", "준비해 두다."),
+            ("그렇게 되어있다.", "그렇게 되어있다."),
+            ("직접 해보다.", "직접 해보다."),
+            ("그 이유를 궁금해하다.", "그 이유를 궁금해하다."),
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = examples.Select(example => new PluginParagraph { Text = example.Original }).ToList(),
+            },
+        });
+        var response = session.Apply(session.Check(default));
+        Assert.Equal(examples.Select(example => example.Expected),
+            response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
+    }
+
     private sealed class KiwiFactAttribute : FactAttribute
     {
         public KiwiFactAttribute()

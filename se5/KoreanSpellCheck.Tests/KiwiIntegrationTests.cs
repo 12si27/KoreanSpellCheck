@@ -197,6 +197,36 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
+    public void TreatsSplitsInsideNamesRecognizedInOtherCuesAsAmbiguous()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            SelectedIndices = [0, 1],
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs =
+                [
+                    new PluginParagraph { Text = "그 산할망 얘기는 들었어." },
+                    new PluginParagraph { Text = "그 산할망을봤어." },
+                    new PluginParagraph { Text = "산할망 씨, 안녕하세요." },
+                ],
+            },
+        });
+
+        var safe = session.Check(default);
+        Assert.Single(safe, item => item is { Ambiguous: false, Source.ParagraphIndex: 1 });
+        var output = session.Apply(safe).Subtitle!.Paragraphs!;
+        Assert.Equal("그 산할망 얘기는 들었어.", output[0].Text);
+        Assert.Equal("그 산할망을 봤어.", output[1].Text);
+
+        var all = session.Check(default, excludeAmbiguous: false);
+        Assert.Equal([0, 1], all.Where(item => item.Ambiguous).Select(item => item.Source.ParagraphIndex));
+        var includingAmbiguous = session.Apply(all).Subtitle!.Paragraphs!;
+        Assert.Equal("그 산할 망 얘기는 들었어.", includingAmbiguous[0].Text);
+        Assert.Equal("그 산할 망을 봤어.", includingAmbiguous[1].Text);
+    }
+
+    [KiwiFact]
     public void KeepsAmbiguousEndingsAcrossSubtitleLines()
     {
         string[] originals =

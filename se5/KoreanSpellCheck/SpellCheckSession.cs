@@ -202,6 +202,14 @@ internal sealed class SpellCheckSession
                 token.Start < relativeBoundary && token.End > relativeBoundary && token.Tag is "EC" or "EF");
         });
 
+        // Names recognized in another cue are evidence for keeping the spelling,
+        // but the same surface form can also be an ordinary phrase here.
+        ambiguousBoundaries.UnionWith(filtered.Where(candidate =>
+            candidate.Kind == IssueKind.Spacing && candidate.Range.Length == 0 &&
+            candidate.Replacement == " " &&
+            IsInsideKnownName(text, tokens, candidate.Range.Start, protectedNames))
+            .Select(candidate => candidate.Range.Start));
+
         // Keep the candidates before dictionary conflicts are resolved so a later toggle can restore them.
         return new(analysis, tokens, filtered, ambiguousBoundaries);
     }
@@ -240,12 +248,32 @@ internal sealed class SpellCheckSession
     {
         // A space insertion has no original text of its own. Use the expression
         // around the edit in normalized subtitle text, where markup is already removed.
+        var word = ExpandToWordEdges(text, range);
+        var target = text[word.Start..word.End].Trim();
+        return target.Any(char.IsLetterOrDigit) ? target : null;
+    }
+
+    private static bool IsInsideKnownName(string text, IReadOnlyList<Morpheme> tokens, int boundary,
+        IReadOnlySet<string> protectedNames)
+    {
+        if (protectedNames.Count == 0) return false;
+        var word = ExpandToWordEdges(text, new TextRange(boundary, 0));
+        if (boundary <= word.Start || boundary >= word.End) return false;
+        if (protectedNames.Contains(text[word.Start..word.End])) return true;
+
+        // A particle can be attached to the name, with a space missing after it.
+        return tokens.Any(token => token.Start > boundary && token.Start < word.End &&
+            (token.Tag.StartsWith('J') || token.Tag == "VCP") &&
+            protectedNames.Contains(text[word.Start..token.Start]));
+    }
+
+    private static TextRange ExpandToWordEdges(string text, TextRange range)
+    {
         var start = range.Start;
         var end = range.End;
         while (start > 0 && char.IsLetterOrDigit(text[start - 1])) start--;
         while (end < text.Length && char.IsLetterOrDigit(text[end])) end++;
-        var target = text[start..end].Trim();
-        return target.Any(char.IsLetterOrDigit) ? target : null;
+        return new TextRange(start, end - start);
     }
 
     internal PluginResponse Apply(

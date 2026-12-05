@@ -81,6 +81,45 @@ public sealed class SubtitleSpacingRegressionTests
         Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
     }
 
+    [Theory]
+    [InlineData("탈거야", true)]
+    [InlineData("탈거다", true)]
+    [InlineData("탈거예요", true)]
+    [InlineData("탈걸", false)]
+    [InlineData("탈게", false)]
+    [InlineData("탈거든", false)]
+    public void RecognizesRequiredDependentGeoSpacing(string text, bool expected)
+    {
+        Morpheme[] tokens = [new(0, 1, "ᆯ", "ETM", 0), new(1, 1, "거", "NNB", 0),
+            new(2, 0, "이", "VCP", 0)];
+        Assert.Equal(expected, KiwiCandidates.IsRequiredGeoCopulaBoundary(text, tokens, 1));
+    }
+
+    [Theory]
+    [InlineData("흡수하는걸\n막는 방법은", false)]
+    [InlineData("흡수하는걸\n- 막는 방법은", true)]
+    [InlineData("흡수하는걸\n막아!", true)]
+    public void DistinguishesRelativeClauseContinuationFromSeparateUtterances(string text, bool expected)
+    {
+        var analysis = AnalysisText.FromCue(0, text).First();
+        var next = analysis.Text.IndexOf('막');
+        var tokens = new List<Morpheme>
+        {
+            new(3, 1, "는", "ETM", 0), new(4, 1, "거", "NNB", 0),
+            new(4, 1, "ᆯ", "JKO", 0),
+        };
+        if (next >= 0)
+            tokens.Add(new(next, 1, "막", "VV", 0));
+        if (analysis.Text.Contains("막는 방법"))
+        {
+            tokens.Add(new(next + 1, 1, "는", "ETM", 0));
+            tokens.Add(new(next + 3, 2, "방법", "NNG", 0));
+        }
+        var candidate = new Candidate("kiwi.spacing", IssueKind.Spacing, new(4, 0), " ",
+            SuggestionReason.EndingNoun);
+        Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
     [Fact]
     public void KeepsJoinedHanMadiAsAmbiguous()
     {

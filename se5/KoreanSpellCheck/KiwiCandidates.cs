@@ -225,6 +225,50 @@ internal static partial class KiwiCandidates
             analysis.LineBeforeBreak(end) is not null;
     }
 
+    // -거야 is not a joined sentence ending even if Kiwi proposes an EF
+    // analysis. Require the actual dependent noun and copula analysis.
+    internal static bool IsRequiredGeoCopulaBoundary(string text, IReadOnlyList<Morpheme> tokens, int boundary)
+    {
+        if (boundary <= 0 || boundary >= text.Length || text[boundary] != '거' ||
+            !tokens.Any(token => token.End == boundary && token.Tag == "ETM" && token.TypoCost == 0) ||
+            !tokens.Any(token => token.Start == boundary &&
+                token is { Tag: "NNB", Form: "거", Length: 1, TypoCost: 0 }) ||
+            !tokens.Any(token => token.Start >= boundary && token.Start <= boundary + 1 &&
+                token is { Tag: "VCP", Form: "이", TypoCost: 0 }))
+            return false;
+
+        var suffix = text.AsSpan(boundary + 1);
+        return suffix.StartsWith("야", StringComparison.Ordinal) ||
+            suffix.StartsWith("예요", StringComparison.Ordinal) ||
+            suffix.StartsWith("에요", StringComparison.Ordinal) ||
+            suffix.StartsWith("죠", StringComparison.Ordinal) ||
+            suffix.StartsWith("다", StringComparison.Ordinal);
+    }
+
+    // A line break inside an object + relative clause is layout, not a
+    // sentence boundary. Leave ordinary line-final -걸 and speaker changes
+    // protected; the top-N ending check still applies independently.
+    private static bool ContinuesWithRelativeClause(string text, IReadOnlyList<Morpheme> tokens,
+        int boundary, int end)
+    {
+        if (!tokens.Any(token => token.Start == boundary && token.End == end &&
+            token is { Tag: "JKO", Form: "ᆯ" or "ㄹ", TypoCost: 0 }))
+            return false;
+
+        var next = end;
+        while (next < text.Length && char.IsWhiteSpace(text[next])) next++;
+        if (next == end || next >= text.Length || !IsHangul(text[next])) return false;
+
+        var predicate = tokens.FirstOrDefault(token => token.Start == next &&
+            token.TypoCost == 0 && IsPredicate(token));
+        if (predicate is null) return false;
+
+        return tokens.Any(ending => ending.Tag == "ETM" && ending.TypoCost == 0 &&
+            ending.Start >= predicate.Start && ending.Start <= predicate.End &&
+            tokens.Any(noun => noun.Start >= ending.End && noun.Tag is "NNG" or "NNB" &&
+                text.AsSpan(ending.End, noun.Start - ending.End).IndexOfAnyExcept(' ') < 0));
+    }
+
     // These are ambiguity signals, not unconditional spelling rules. Keep
     // the suggestions available when the user explicitly includes ambiguous ones.
     internal static bool IsRiskyJoinedBoundary(AnalysisText analysis, IReadOnlyList<Morpheme> tokens,
@@ -267,7 +311,10 @@ internal static partial class KiwiCandidates
         {
             var end = boundary + 1;
             if (end < text.Length && text[end] == '요') end++;
-            if (IsAtUtteranceEnd(analysis, end)) return true;
+            if (IsAtUtteranceEnd(analysis, end) &&
+                !(text[boundary] == '걸' && analysis.LineBeforeBreak(end) is not null &&
+                    ContinuesWithRelativeClause(text, tokens, boundary, end)))
+                return true;
         }
 
         if (left is { Tag: "EC" or "EF", Form: "고" } && right.Form == "말" &&

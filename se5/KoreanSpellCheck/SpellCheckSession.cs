@@ -189,6 +189,8 @@ internal sealed class SpellCheckSession
                         HasIntactMorpheme(alternative, boundary)))
                     return false;
                 if (determiner) return true;
+                if (KiwiCandidates.IsRequiredGeoCopulaBoundary(text, tokens, boundary))
+                    return true;
 
                 var right = tokens.FirstOrDefault(token => token.Start == boundary && token.Tag == "NNB");
                 // A subtitle ending at punctuation often lacks the rest of a

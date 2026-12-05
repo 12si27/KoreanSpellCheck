@@ -291,6 +291,12 @@ public sealed class KiwiIntegrationTests
         [
             ("그떄 그시절", "그때 그 시절", ["kiwi.basic-typo", "kiwi.spacing"]),
             ("그때 그 시절", "그때 그 시절", []),
+            ("다시는안그럴게.", "다시는 안 그럴게.", ["kiwi.spacing", "kiwi.spacing"]),
+            ("다시는안 그럴게.", "다시는 안 그럴게.", ["kiwi.spacing"]),
+            ("다시는 안그럴게.", "다시는 안 그럴게.", ["kiwi.spacing"]),
+            ("다시는 안 그럴게.", "다시는 안 그럴게.", []),
+            ("오늘은안갈래.", "오늘은 안 갈래.", ["kiwi.spacing", "kiwi.spacing"]),
+            ("철수가 참 안됐다.", "철수가 참 안됐다.", []),
             ("너희는... 딴데보고 있어야해.", "너희는... 딴 데 보고 있어야 해.",
                 ["kiwi.spacing", "kiwi.spacing", "kiwi.spacing"]),
             ("너희는... 딴 데 보고 있어야 해.", "너희는... 딴 데 보고 있어야 해.", []),

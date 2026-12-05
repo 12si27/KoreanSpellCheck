@@ -168,6 +168,14 @@ internal static partial class KiwiCandidates
     private static readonly HashSet<string> IndependentAdverbs =
         ["너무", "아주", "정말", "다시", "지금", "내일", "오늘", "빨리", "그냥", "이미", "아직"];
 
+    private static bool IsPredicate(Morpheme token) =>
+        token.Tag.StartsWith("VV", StringComparison.Ordinal) ||
+        token.Tag.StartsWith("VA", StringComparison.Ordinal);
+
+    private static bool IsNegativeAdverbBeforePredicate(Morpheme adverb, Morpheme predicate) =>
+        adverb is { Tag: "MAG", Form: "안", TypoCost: 0 } &&
+        IsPredicate(predicate) && predicate.Form != "되";
+
     private static bool IsReliableSpacing(string text, IReadOnlyList<Morpheme> tokens, Candidate candidate)
     {
         var gap = candidate.Range;
@@ -213,21 +221,32 @@ internal static partial class KiwiCandidates
             return true;
         }
 
-        var predicate = right.Tag.StartsWith("VV", StringComparison.Ordinal) ||
-            right.Tag.StartsWith("VA", StringComparison.Ordinal);
+        var predicate = IsPredicate(right);
         var derivedPredicate = right.Tag is "NNG" or "XR" &&
             tokens.Any(token => token.Start == right.End && token.Tag is "XSV" or "XSA");
         var modifiedDependentNoun = left.Tag == "NNB" &&
             tokens.Any(token => token.Tag == "MM" && token.End <= left.Start &&
                 text.AsSpan(token.End, left.Start - token.End).IndexOfAnyExcept(' ') < 0);
 
+        // A particle can establish a word boundary before the negative adverb
+        // even when the input is missing the spaces on both sides of it.
+        if (left.Tag.StartsWith('J') && right is { Tag: "MAG", Form: "안" } &&
+            tokens.Any(token => token.Start >= right.End &&
+                text.AsSpan(right.End, token.Start - right.End).IndexOfAnyExcept(' ') < 0 &&
+                IsNegativeAdverbBeforePredicate(right, token)))
+        {
+            return true;
+        }
+
         return ((left.Tag is "EC" or "EF" || left.Tag.StartsWith('J') || modifiedDependentNoun) &&
                 (predicate || derivedPredicate)) ||
             (left.Tag == "ETM" && right.Tag is "NNG" or "NNB" && !derivedPredicate &&
              !tokens.Any(token => token.Start == right.End && token.Tag == "XSA")) ||
             (left.Tag == "MAG" && IndependentAdverbs.Contains(left.Form) && (predicate || right.Tag == "MAG")) ||
-            (left.Tag == "MAG" && predicate &&
-             ((left.Form == "안" && right.Form != "되") || (left.Form == "같이" && right.Form != "하")) &&
+            (IsNegativeAdverbBeforePredicate(left, right) &&
+             (left.Start == 0 || !IsHangul(text[left.Start - 1]) ||
+              tokens.Any(token => token.End == left.Start && token.Tag.StartsWith('J')))) ||
+            (left is { Tag: "MAG", Form: "같이" } && predicate && right.Form != "하" &&
              (left.Start == 0 || !IsHangul(text[left.Start - 1]))) ||
             (left is { Tag: "EC", Form: "고" } && right.Tag == "VX" && right.Form is "싶" or "있") ||
             IsObligationAuxiliary(left, right) ||

@@ -18,9 +18,9 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-      - name: Check shell script and plugin manifest syntax
+      - name: Check Python and plugin manifest syntax
         run: |
-          bash -n se5/KoreanSpellCheck/prepare-kiwi.sh
+          python3 -m py_compile scripts/build-kiwi.py
           python3 -m json.tool se5/KoreanSpellCheck/plugin.json > /dev/null
       - name: Build plugin
         run: dotnet build se5/KoreanSpellCheck/KoreanSpellCheck.csproj -c Release

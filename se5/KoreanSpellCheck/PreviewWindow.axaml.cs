@@ -68,12 +68,6 @@ public partial class PreviewWindow : Window
         KiwiLicenseLink.NavigateUri = new Uri($"https://github.com/bab2min/Kiwi/blob/v{Kiwi.Version}/LICENSE");
         UpdateSortHeadings();
         EditHint.Text = _strings.EditHint;
-        DownloadTitle.Text = _strings.DownloadTitle;
-        DownloadButton.Content = _strings.Download;
-        PromptTitle.Text = _strings.DownloadTitle;
-        PromptQuestion.Text = _strings.DownloadQuestion;
-        PromptLaterButton.Content = _strings.NotNow;
-        PromptDownloadButton.Content = _strings.Download;
         CancelButton.Content = _strings.Cancel;
         Apply.Content = _strings.ApplySelected;
         EmptyTitle.Text = _strings.NoSuggestionsTitle;
@@ -142,7 +136,7 @@ public partial class PreviewWindow : Window
                 return;
             }
 
-            await PrepareCheckAsync();
+            await RunCheckAsync();
         }
         catch (Exception exception)
         {
@@ -162,7 +156,7 @@ public partial class PreviewWindow : Window
         CancelButton.IsCancel = true;
         try
         {
-            await PrepareCheckAsync();
+            await RunCheckAsync();
         }
         catch (Exception exception)
         {
@@ -173,83 +167,7 @@ public partial class PreviewWindow : Window
         }
     }
 
-    private async Task PrepareCheckAsync()
-    {
-        var package = KiwiAssets.CurrentPackage ?? throw new NotSupportedException(_strings.UnsupportedPlatform);
-        if (!KiwiAssets.HasLocalAssets(package))
-        {
-            ShowDownloadState(package);
-            ShowDownloadPrompt();
-
-            return;
-        }
-
-        await RunCheckAsync(null);
-    }
-
-    private void ShowDownloadState(KiwiPackage package)
-    {
-        Review.IsVisible = false;
-        EmptyState.IsVisible = false;
-        EditHint.IsVisible = false;
-        DownloadState.IsVisible = true;
-        DownloadButton.IsEnabled = true;
-        DownloadProgress.IsVisible = false;
-        DownloadProgressText.IsVisible = false;
-        UpdateDownloadProgress(new KiwiDownloadProgress(0, package.Size + KiwiAssets.ModelArchiveSize, false));
-        Status.Text = _strings.DownloadRequired;
-        DownloadInfo.Text = _strings.Format(_strings.DownloadSizeFormat, Kiwi.Version,
-            (package.Size + KiwiAssets.ModelArchiveSize) / 1_000_000.0);
-        DownloadDetail.Text = string.Empty;
-        DownloadDetail.IsVisible = false;
-    }
-
-    // Keep the confirmation in the plugin window. A native owned modal opened
-    // during OnOpened can leave the window inaccessible on Linux compositors.
-    private void ShowDownloadPrompt()
-    {
-        PromptDetail.Text = DownloadInfo.Text;
-        CancelButton.IsCancel = false;
-        MainContent.IsEnabled = false;
-        DownloadPrompt.IsVisible = true;
-        PromptLaterButton.IsCancel = true;
-        PromptDownloadButton.IsDefault = true;
-        PromptDownloadButton.Focus();
-    }
-
-    private void DismissDownloadPrompt()
-    {
-        PromptLaterButton.IsCancel = false;
-        PromptDownloadButton.IsDefault = false;
-        DownloadPrompt.IsVisible = false;
-        MainContent.IsEnabled = true;
-        CancelButton.IsCancel = true;
-    }
-
-    private void OnDeclineDownload(object? sender, RoutedEventArgs e)
-    {
-        DismissDownloadPrompt();
-        DownloadButton.Focus();
-    }
-
-    private async void OnDownload(object? sender, RoutedEventArgs e)
-    {
-        DismissDownloadPrompt();
-        if (KiwiAssets.CurrentPackage is { } package)
-        {
-            await RunCheckAsync(package);
-        }
-    }
-
-    private void UpdateDownloadProgress(KiwiDownloadProgress state)
-    {
-        DownloadProgress.IsIndeterminate = state.Installing;
-        DownloadProgress.Value = state.Percent;
-        DownloadProgressText.Text = _strings.Format(_strings.DownloadProgressFormat,
-            state.Downloaded / 1_000_000.0, state.Total / 1_000_000.0, state.Percent);
-    }
-
-    private async Task RunCheckAsync(KiwiPackage? downloadPackage)
+    private async Task RunCheckAsync()
     {
         if (_closed || _checkCancellation is not null || _session is not { } session)
         {
@@ -258,42 +176,8 @@ public partial class PreviewWindow : Window
 
         using var cancellation = new CancellationTokenSource();
         _checkCancellation = cancellation;
-        var downloading = downloadPackage is not null;
         try
         {
-            if (downloadPackage is { } package)
-            {
-                DownloadButton.IsEnabled = false;
-                DownloadDetail.Text = _strings.DownloadingKiwi;
-                DownloadDetail.IsVisible = true;
-                DownloadProgress.IsVisible = true;
-                DownloadProgressText.IsVisible = true;
-                UpdateDownloadProgress(new KiwiDownloadProgress(0, package.Size + KiwiAssets.ModelArchiveSize, false));
-                Status.Text = _strings.DownloadingKiwi;
-                var progress = new Progress<KiwiDownloadProgress>(state =>
-                {
-                    if (_closed || _checkCancellation != cancellation || !DownloadState.IsVisible)
-                    {
-                        return;
-                    }
-
-                    UpdateDownloadProgress(state);
-                    Status.Text = state.Installing ? _strings.InstallingKiwi : _strings.DownloadingKiwi;
-                    DownloadDetail.Text = Status.Text;
-                });
-
-                await Task.Run(() => KiwiInstaller.InstallAsync(package, KiwiAssets.DefaultDirectory,
-                    _strings, progress, cancellation.Token), cancellation.Token);
-                cancellation.Token.ThrowIfCancellationRequested();
-                downloading = false;
-            }
-
-            if (_closed)
-            {
-                return;
-            }
-
-            DownloadState.IsVisible = false;
             Status.Text = _strings.LoadingModel;
             LoadingState.IsVisible = true;
             EditHint.IsVisible = true;
@@ -329,17 +213,7 @@ public partial class PreviewWindow : Window
         {
             if (!_closed)
             {
-                if (downloading && downloadPackage is { } package)
-                {
-                    ShowDownloadState(package);
-                    Status.Text = _strings.DownloadFailed;
-                    DownloadDetail.Text = exception.Message;
-                    DownloadDetail.IsVisible = true;
-                }
-                else
-                {
-                    ShowCheckError(exception);
-                }
+                ShowCheckError(exception);
             }
         }
         finally
@@ -377,7 +251,6 @@ public partial class PreviewWindow : Window
         Status.Text = exception.Message;
         StatusBar.IsVisible = true;
         ResultsToolbar.IsVisible = false;
-        DownloadState.IsVisible = false;
         LoadingState.IsVisible = false;
         Review.IsVisible = false;
         EditHint.IsVisible = false;

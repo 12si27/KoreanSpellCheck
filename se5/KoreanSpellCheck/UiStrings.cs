@@ -11,16 +11,6 @@ internal sealed class UiStrings
         LanguageWarningTitle = "한국어 자막이 아닌 것 같습니다",
         LanguageWarningMessage = "검사할 자막에서 한글을 찾지 못했습니다. 계속할까요?",
         Continue = "계속",
-        DownloadTitle = "모델 다운로드",
-        DownloadQuestion = "Kiwi 엔진과 모델을 다운로드할까요?",
-        DownloadSizeFormat = "Kiwi {0} · 약 {1:0} MB",
-        DownloadRequired = "Kiwi 엔진 다운로드가 필요합니다.",
-        Download = "다운로드",
-        NotNow = "나중에",
-        DownloadingKiwi = "Kiwi 다운로드 중…",
-        InstallingKiwi = "파일 검증 및 압축 해제 중…",
-        DownloadProgressFormat = "{0:0.0} / {1:0.0} MB ({2:0}%)",
-        DownloadFailed = "Kiwi 다운로드에 실패했습니다. 다시 시도해 주세요.",
         EditHint = "제안 텍스트를 더블 클릭하여 직접 수정할 수 있습니다.",
         ExcludeAmbiguous = "모호한 교정 제외",
         CreditPluginBy = "Plugin by 12시27분 (",
@@ -48,10 +38,10 @@ internal sealed class UiStrings
         BothKinds = "맞춤법·오타, 띄어쓰기",
         ErrorTitle = "검사 중 문제가 발생했습니다",
         RequiresSubtitleParagraphs = "자막 항목 정보를 제공하는 Subtitle Edit 5 버전이 필요합니다.",
-        MissingLibraryFormat = "Kiwi {0} 라이브러리를 찾을 수 없습니다. {1}에 파일 경로를 지정하세요.",
-        UnsupportedPlatform = "Kiwi 연동은 Linux·Windows x64와 macOS arm64·x64를 지원합니다.",
+        MissingLibraryFormat = "Kiwi {0} 라이브러리를 찾을 수 없습니다. 플러그인 ZIP을 다시 설치하거나 {1}에 파일 경로를 지정하세요.",
+        UnsupportedPlatform = "Kiwi 연동은 Linux·macOS·Windows의 x64와 ARM64를 지원합니다.",
         LibraryVersionMismatchFormat = "Kiwi {0}이 필요합니다. 현재 라이브러리 버전은 {1}입니다.",
-        MissingModelFormat = "Kiwi {0} base 모델의 {1} 파일이 없습니다. {2}에 모델 폴더를 지정하세요.",
+        MissingModelFormat = "Kiwi {0} base 모델의 {1} 파일이 없습니다. 플러그인 ZIP을 다시 설치하거나 {2}에 모델 폴더를 지정하세요.",
         ModelHashMismatchFormat = "Kiwi {0} base 모델과 일치하지 않는 파일입니다. ({1})",
         NativeErrorFormat = "Kiwi 검사 오류 · {0}",
         UnknownNativeError = "오류 정보 없음",
@@ -66,16 +56,6 @@ internal sealed class UiStrings
         LanguageWarningTitle = "This may not be Korean subtitles",
         LanguageWarningMessage = "No Hangul was found in the subtitles to check. Continue?",
         Continue = "Continue",
-        DownloadTitle = "Download Model",
-        DownloadQuestion = "Download the Kiwi engine and model now?",
-        DownloadSizeFormat = "Kiwi {0} · About {1:0} MB",
-        DownloadRequired = "Kiwi needs to be downloaded.",
-        Download = "Download",
-        NotNow = "Not now",
-        DownloadingKiwi = "Downloading Kiwi…",
-        InstallingKiwi = "Verifying and extracting files…",
-        DownloadProgressFormat = "{0:0.0} / {1:0.0} MB ({2:0}%)",
-        DownloadFailed = "Kiwi download failed. Please try again.",
         EditHint = "Double-click suggestion text to edit it.",
         ExcludeAmbiguous = "Exclude ambiguous suggestions",
         CreditPluginBy = "Plugin by 12si27 (",
@@ -103,10 +83,10 @@ internal sealed class UiStrings
         BothKinds = "Spelling · typos, spacing",
         ErrorTitle = "The check failed",
         RequiresSubtitleParagraphs = "This feature requires a Subtitle Edit 5 version that provides subtitle entries.",
-        MissingLibraryFormat = "Kiwi {0} library is missing. Set {1} to the library file path.",
-        UnsupportedPlatform = "Kiwi is supported on Linux and Windows x64, and macOS arm64 and x64.",
+        MissingLibraryFormat = "Kiwi {0} library is missing. Reinstall the plugin ZIP or set {1} to the library file path.",
+        UnsupportedPlatform = "Kiwi is supported on Linux, macOS, and Windows (x64 and ARM64).",
         LibraryVersionMismatchFormat = "Kiwi {0} is required; the loaded library is version {1}.",
-        MissingModelFormat = "Kiwi {0} base model file {1} is missing. Set {2} to the model folder.",
+        MissingModelFormat = "Kiwi {0} base model file {1} is missing. Reinstall the plugin ZIP or set {2} to the model folder.",
         ModelHashMismatchFormat = "File does not match the Kiwi {0} base model: {1}.",
         NativeErrorFormat = "Kiwi error · {0}",
         UnknownNativeError = "No error details.",
@@ -119,16 +99,6 @@ internal sealed class UiStrings
     public required string LanguageWarningTitle { get; init; }
     public required string LanguageWarningMessage { get; init; }
     public required string Continue { get; init; }
-    public required string DownloadTitle { get; init; }
-    public required string DownloadQuestion { get; init; }
-    public required string DownloadSizeFormat { get; init; }
-    public required string DownloadRequired { get; init; }
-    public required string Download { get; init; }
-    public required string NotNow { get; init; }
-    public required string DownloadingKiwi { get; init; }
-    public required string InstallingKiwi { get; init; }
-    public required string DownloadProgressFormat { get; init; }
-    public required string DownloadFailed { get; init; }
     public required string EditHint { get; init; }
     public required string ExcludeAmbiguous { get; init; }
     public required string CreditPluginBy { get; init; }

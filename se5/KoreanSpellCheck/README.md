@@ -16,14 +16,7 @@ The preview UI follows Subtitle Edit’s Korean or English UI language.
 
 ## Install
 
-Requires Subtitle Edit 5.4.0 or later. The ZIPs include the .NET runtime for Windows x64, Linux x64, Apple Silicon, and Intel Mac.
-On first use, the plugin asks to download the pinned Kiwi release and its model from the official
-[Kiwi releases](https://github.com/bab2min/Kiwi/releases). Downloads are
-SHA-256 checked and stored in the plugin folder under `KoreanSpellCheck/kiwi-<version>`.
-Subsequent runs work offline.
-
-Choose **Download** in the prompt or use the download button in the plugin window.
-If the download is interrupted, reopen the plugin or retry the download.
+Requires Subtitle Edit 5.4.0 or later. Pick the ZIP for your OS and architecture (x64 or ARM64 on Windows, Linux, and macOS). Each ZIP includes the .NET runtime, Kiwi engine, and base model, and works offline from first launch.
 
 For a manual install, extract the `KoreanSpellCheck` folder from the ZIP into Subtitle Edit’s `Plugins` directory. Enable **Show Plugins menu** under **Options → Settings → Appearance**.
 
@@ -35,16 +28,9 @@ For a local Linux x64 build, including Subtitle Edit installed through Flatpak, 
 dotnet publish se5/KoreanSpellCheck -c Release -r linux-x64 --self-contained -o /tmp/KoreanSpellCheck
 ```
 
-For an optional offline/manual installation, prepare the verified assets in the
-plugin's `kiwi-<version>` directory using `prepare-kiwi.sh linux-x64 /tmp/KoreanSpellCheck/kiwi-VERSION`
-after replacing `VERSION` with the pinned version.
-The library/model environment overrides are also supported.
-The same downloader as the plugin UI can be run via `--prepare-kiwi`.
+For local development, extract the matching Kiwi dependency ZIP alongside the built executable into `kiwi-0.25.0/`. You can also point `KOREAN_SPELL_CHECK_KIWI_LIBRARY` at a local library and `KOREAN_SPELL_CHECK_KIWI_MODEL` at its base model directory.
 
-When updating Kiwi, change `Kiwi.Version` in `Kiwi.cs`. The UI, download URLs and default
-installation folder use that version. Also verify and update the archive sizes and SHA-256
-hashes in `KiwiAssets.cs`, the archive checksums in `prepare-kiwi.sh`, the model file hashes,
-the native C API/ABI, and the bundled license notices before releasing the new version.
+When updating Kiwi, update the pinned source commit, build script, dependency release tag, native ABI, model checksums, and license notices together. See the [release instructions](../../README.md).
 
 Kiwi’s license and third-party notices are included in [`kiwi-licenses`](kiwi-licenses/) and copied into the ZIP.
 

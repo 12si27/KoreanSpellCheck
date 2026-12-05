@@ -1,0 +1,80 @@
+name: Release Kiwi dependencies
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiwi-dependencies-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Kiwi (${{ matrix.rid }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {rid: linux-x64, runner: ubuntu-22.04}
+          - {rid: linux-arm64, runner: ubuntu-24.04-arm}
+          - {rid: win-x64, runner: windows-2022}
+          - {rid: win-arm64, runner: windows-11-arm}
+          - {rid: osx-x64, runner: macos-15-intel}
+          - {rid: osx-arm64, runner: macos-15}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: bab2min/Kiwi
+          ref: 6ffacb7c59da6fabf3cc7a6e6ee3652126fc6004
+          path: kiwi-source
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and test dependency
+        run: python scripts/build-kiwi.py "${{ matrix.rid }}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kiwi-${{ matrix.rid }}
+          path: kiwi-0.25.0-${{ matrix.rid }}.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          pattern: kiwi-*
+          merge-multiple: true
+      - name: Publish dependency assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd dist
+          assets=()
+          for rid in linux-x64 linux-arm64 win-x64 win-arm64 osx-x64 osx-arm64; do
+            file="kiwi-0.25.0-$rid.zip"
+            test -s "$file"
+            assets+=("$file")
+          done
+          sha256sum "${assets[@]}" > SHA256SUMS
+          gh release create kiwi-deps-v0.25.0-r1 "${assets[@]}" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
+            --title "Kiwi 0.25.0 dependencies (r1)" --prerelease --latest=false

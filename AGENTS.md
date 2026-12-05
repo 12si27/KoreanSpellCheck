@@ -16,4 +16,4 @@ Perform a transfer only when the user asks. Work in the requested target checkou
 
 ## Releases
 
-Manual release instructions are documented in the root README. Never create or push tags or publish releases unless explicitly requested. Preserve the bundled Kiwi and third-party licenses and the version/hash checks when updating Kiwi.
+Manual release instructions are documented in the root README. Never create or push tags or publish releases unless explicitly requested. Preserve the bundled Kiwi and third-party licenses and the version/hash checks when updating Kiwi. Treat the standalone offline packaging and dependency release as a separate change when transferring plugin work upstream.

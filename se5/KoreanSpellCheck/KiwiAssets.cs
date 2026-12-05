@@ -3,15 +3,8 @@ using System.Security.Cryptography;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
-internal sealed record KiwiPackage(
-    string Rid, string Archive, string Sha256, long Size, string ArchiveEntry, string LibraryName);
-
 internal static class KiwiAssets
 {
-    internal const string ModelArchive = "kiwi_model_v" + Kiwi.Version + "_base.tgz";
-    internal const string ModelArchiveHash = "2b32096ce9f48da6aaaf486db01ff46834e7e3dcb92f507879d35e3d2180a2dc";
-    internal const long ModelArchiveSize = 87967198;
-    internal const string ReleaseUrl = "https://github.com/bab2min/Kiwi/releases/download/v" + Kiwi.Version + "/";
     internal static string ModelDirectory => Path.Combine("models", "cong", "base");
 
     internal static readonly (string Name, string Hash)[] ModelFiles =
@@ -28,49 +21,11 @@ internal static class KiwiAssets
     ];
 
 
-    // Archives and SHA-256 digests from the official, pinned Kiwi release.
-    internal static KiwiPackage? PackageFor(string rid) => rid switch
-    {
-        "linux-x64" => new(rid, "kiwi_lnx_x86_64_v" + Kiwi.Version + ".tgz",
-            "8c192e59f0c9c9cead291acbdb5b78495a6f6a35f19d270abea161d26706a174", 76258307,
-            "lib/libkiwi.so." + Kiwi.Version, "libkiwi.so"),
-        "win-x64" => new(rid, "kiwi_win_x64_v" + Kiwi.Version + ".zip",
-            "f7f38f04dcba1b5192c7bcc16e9d948620d44e603e80d296db0a5b60dc756d85", 39222663,
-            "lib/kiwi.dll", "kiwi.dll"),
-        "osx-arm64" => new(rid, "kiwi_mac_arm64_v" + Kiwi.Version + ".tgz",
-            "969d20b34ba8706378f005cb3543f8183d5d0ed70cd35949c3dea09139c56272", 42867048,
-            "lib/libkiwi." + Kiwi.Version + ".dylib", "libkiwi.dylib"),
-        "osx-x64" => new(rid, "kiwi_mac_x86_64_v" + Kiwi.Version + ".tgz",
-            "698e3130f9925384dd730cfbda66b075ce1aa48d9db256a191a7a5f1f681f1f2", 104932240,
-            "lib/libkiwi." + Kiwi.Version + ".dylib", "libkiwi.dylib"),
-        _ => null,
-    };
-
-    internal static KiwiPackage? CurrentPackage
-    {
-        get
-        {
-            var architecture = RuntimeInformation.ProcessArchitecture;
-            var os = OperatingSystem.IsWindows() ? "win" :
-                OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "osx" : "";
-            return PackageFor(os + "-" + architecture.ToString().ToLowerInvariant());
-        }
-    }
-
-    internal static bool HasEnvironmentOverride =>
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Kiwi.LibraryVariable)) ||
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Kiwi.ModelVariable));
+    internal static bool IsSupportedPlatform =>
+        (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) &&
+        RuntimeInformation.ProcessArchitecture is Architecture.X64 or Architecture.Arm64;
 
     internal static string DefaultDirectory => Path.Combine(AppContext.BaseDirectory, "kiwi-" + Kiwi.Version);
-
-    internal static bool IsComplete(string directory, KiwiPackage package) =>
-        IsNonEmptyFile(Path.Combine(directory, package.LibraryName)) &&
-        ModelFiles.All(file => IsNonEmptyFile(Path.Combine(directory, ModelDirectory, file.Name)));
-
-    internal static bool HasLocalAssets(KiwiPackage package) =>
-        HasEnvironmentOverride || IsComplete(DefaultDirectory, package);
-
-    private static bool IsNonEmptyFile(string path) => File.Exists(path) && new FileInfo(path).Length > 0;
 
     internal static void ValidateModel(string model, UiStrings strings, CancellationToken cancellationToken = default)
     {

@@ -52,7 +52,15 @@ jobs:
             runner: ubuntu-latest
             os: linux
             exe: KoreanSpellCheck
+          - rid: linux-arm64
+            runner: ubuntu-latest
+            os: linux
+            exe: KoreanSpellCheck
           - rid: win-x64
+            runner: ubuntu-latest
+            os: windows
+            exe: KoreanSpellCheck.exe
+          - rid: win-arm64
             runner: ubuntu-latest
             os: windows
             exe: KoreanSpellCheck.exe
@@ -102,6 +110,33 @@ jobs:
           test "$status" -eq 1
           grep -Fxq 'Usage: KoreanSpellCheck <requestFilePath>' <<< "$output"
 
+      - name: Bundle Kiwi dependency
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RID: ${{ matrix.rid }}
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^[[:space:]]*internal const string Version = "([^"]+)";$/\1/p' \
+            se5/KoreanSpellCheck/Kiwi.cs)
+          test -n "$version"
+          archive="kiwi-$version-$BUILD_RID.zip"
+          mkdir -p "$RUNNER_TEMP/kiwi-download"
+          cd "$RUNNER_TEMP/kiwi-download"
+          gh release download "kiwi-deps-v$version-r1" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$archive" --pattern SHA256SUMS
+          awk -v name="$archive" '$2 == name { print; found = 1 } END { if (!found) exit 1 }' \
+            SHA256SUMS > checksum
+          shasum -a 256 -c checksum
+          destination="$RUNNER_TEMP/staging/KoreanSpellCheck/kiwi-$version"
+          unzip -q "$archive" -d "$destination"
+          case "$BUILD_RID" in
+            win-*) library=kiwi.dll ;;
+            osx-*) library=libkiwi.dylib ;;
+            linux-*) library=libkiwi.so ;;
+          esac
+          test -s "$destination/$library"
+          test -s "$destination/models/cong/base/cong.mdl"
+
       - name: Validate manifest and package zip
         env:
           BUILD_RID: ${{ matrix.rid }}
@@ -112,7 +147,6 @@ jobs:
           test -f "KoreanSpellCheck/$BUILD_EXE"
           test -f KoreanSpellCheck/kiwi-licenses/LICENSE
           test -f KoreanSpellCheck/kiwi-licenses/NOTICE
-          test -z "$(find KoreanSpellCheck -maxdepth 1 -type d -name 'kiwi-[0-9]*' -print -quit)"
           jq -e --arg os "$BUILD_OS" --arg exe "$BUILD_EXE" \
             '.executables == {($os): $exe} and (has("runtime") or has("entry") | not)' \
             KoreanSpellCheck/plugin.json
@@ -156,7 +190,7 @@ jobs:
             exit 1
           fi
           files=()
-          for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
+          for rid in win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
             file="dist/KoreanSpellCheck-$rid.zip"
             test -s "$file"
             files+=("$file")
@@ -169,4 +203,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$RELEASE_REF" \
             --title "KoreanSpellCheck v$RELEASE_VERSION" \
-            --notes "Self-contained Korean Spell Check plugin builds for Windows x64, Linux x64, Intel Mac and Apple Silicon. Kiwi and its model are downloaded from the official release on first use."
+            --generate-notes

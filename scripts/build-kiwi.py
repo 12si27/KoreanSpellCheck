@@ -15,8 +15,11 @@ assets = Path("kiwi-assets").resolve()
 assets.mkdir()
 version = "0.25.0"
 arch = "arm64" if rid.endswith("-arm64") else "x86_64"
+# MSVC aliases distinct NEON vector types, which makes Kiwi's NEON
+# overloads collide. Keep the ARM64 binary target and use Kiwi's scalar code.
+kiwi_arch = "other" if rid == "win-arm64" else arch
 options = [
-    "-DCMAKE_BUILD_TYPE=Release", f"-DKIWI_CPU_ARCH={arch}",
+    "-DCMAKE_BUILD_TYPE=Release", f"-DKIWI_CPU_ARCH={kiwi_arch}",
     "-DKIWI_BUILD_DYNAMIC=ON", "-DKIWI_BUILD_CLI=OFF",
     "-DKIWI_BUILD_EVALUATOR=OFF", "-DKIWI_BUILD_MODEL_BUILDER=OFF",
     "-DKIWI_BUILD_TEST=OFF", "-DKIWI_USE_MIMALLOC=OFF",
@@ -41,12 +44,8 @@ if rid.startswith("win-"):
                                   "#if (defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC)) && !defined(_MSC_VER)")
         header.write_text(content.replace(sse, "#if defined(_M_IX86) || defined(_M_AMD64)\n" + sse + "\n#endif"))
 
-        cmake = source / "CMakeLists.txt"
-        content = cmake.read_text()
-        flag = '  set_source_files_properties(src/archImpl/neon.cpp PROPERTIES COMPILE_FLAGS "-march=armv8-a")'
-        if content.count(flag) != 1:
-            raise RuntimeError("Review the Kiwi MSVC ARM64 patch")
-        cmake.write_text(content.replace(flag, "  if(NOT MSVC)\n" + flag + "\n  endif()"))
+        # CPU dispatch would otherwise still select the incompatible NEON code.
+        options.append("-DKIWI_USE_CPUINFO=OFF")
     library = build / "Release" / "kiwi.dll"
 elif rid.startswith("osx-"):
     options += [f"-DCMAKE_OSX_ARCHITECTURES={arch}"]

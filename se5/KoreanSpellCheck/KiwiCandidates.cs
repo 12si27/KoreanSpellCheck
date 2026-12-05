@@ -203,6 +203,28 @@ internal static partial class KiwiCandidates
             EndsBeforeAuxiliary(stem) && left.End - stem.Start >= 3);
     }
 
+    // Restrict generated dependent-noun gaps to unambiguous lexical pairs.
+    // NN(B) tags alone do not prove a separate word boundary.
+    private static bool IsRequiredDependentNounBoundary(Morpheme? left, Morpheme? right) =>
+        left is { Tag: "NNB", TypoCost: 0 } && right is { TypoCost: 0 } &&
+        ((left.Form == "줄" && right.Tag.StartsWith("VV", StringComparison.Ordinal) &&
+            right.Form is "알" or "모르") ||
+         (left.Form is "거" or "것" &&
+            (right is { Tag: "MAG", Form: "좀" } ||
+             (right.Tag.StartsWith("VA", StringComparison.Ordinal) && right.Form == "같"))));
+
+    internal static IEnumerable<Candidate> RequiredDependentNounSpacing(IReadOnlyList<Morpheme> tokens)
+    {
+        for (var index = 1; index < tokens.Count; index++)
+        {
+            var left = tokens[index - 1];
+            var right = tokens[index];
+            if (left.Length > 0 && right.Length > 0 && left.End == right.Start &&
+                IsRequiredDependentNounBoundary(left, right))
+                yield return new("kiwi.spacing", IssueKind.Spacing, new TextRange(right.Start, 0), " ");
+        }
+    }
+
     private static bool IsNominalBunParticle(IReadOnlyList<Morpheme> tokens, Morpheme? left, Morpheme? right) =>
         left is { Tag: "NNG" or "NNP" or "NNB" or "NP" or "NR", TypoCost: 0 } &&
         right is { Tag: "NNB" or "JX", Form: "뿐", TypoCost: 0 } &&
@@ -274,7 +296,9 @@ internal static partial class KiwiCandidates
         if ((left is { Tag: "EC", Form: "고" } && right?.Tag == "VX") ||
             IsObligationAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right))
             return SuggestionReason.Auxiliary;
-        if (left is { Tag: "NNB", Form: "수" } && right?.Tag == "VA") return SuggestionReason.DependentNoun;
+        if ((left is { Tag: "NNB", Form: "수" } && right?.Tag == "VA") ||
+            (right is not null && IsPredicate(right) && IsRequiredDependentNounBoundary(left, right)))
+            return SuggestionReason.DependentNoun;
         return SuggestionReason.WordBoundary;
     }
 
@@ -532,6 +556,7 @@ internal static partial class KiwiCandidates
              (left.Start == 0 || !IsHangul(text[left.Start - 1]))) ||
             (left is { Tag: "EC", Form: "고" } && right.Tag == "VX" && right.Form is "싶" or "있") ||
             IsObligationAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right) ||
+            IsRequiredDependentNounBoundary(left, right) ||
             (left is { Tag: "NNB", Form: "수" } && right.Tag == "VA" && right.Form is "있" or "없" &&
              tokens.Any(token => token.Tag == "ETM" && token.End <= left.Start &&
                  text.AsSpan(token.End, left.Start - token.End).IndexOfAnyExcept(' ') < 0));

@@ -146,6 +146,7 @@ internal sealed class SpellCheckSession
                 !protectedNames.Contains(text.Substring(candidate.Range.Start, candidate.Range.Length)))
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text))
                 .Union(KiwiCandidates.RequiredAuxiliarySpacing(tokens))
+                .Union(KiwiCandidates.RequiredDependentNounSpacing(tokens))
                 .Union(KiwiCandidates.RequiredParticleSpacing(text, tokens)));
 
         var filtered = KiwiCandidates.Filter(text, tokens, candidates).ToList();

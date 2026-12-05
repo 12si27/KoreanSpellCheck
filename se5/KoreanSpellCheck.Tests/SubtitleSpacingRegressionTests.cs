@@ -170,6 +170,32 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("줄알았고", "줄", "NNB", "알", "VV", true)]
+    [InlineData("줄몰랐다", "줄", "NNB", "모르", "VV", true)]
+    [InlineData("거좀", "거", "NNB", "좀", "MAG", true)]
+    [InlineData("거같아", "거", "NNB", "같", "VA", true)]
+    [InlineData("것같아", "것", "NNB", "같", "VA", true)]
+    [InlineData("줄였다", "줄", "VV", "이", "XSV", false)]
+    [InlineData("줄 알아", "줄", "NNB", "알", "VV", false)]
+    [InlineData("줄기", "줄", "NNB", "기", "NNG", false)]
+    public void GeneratesReliableSpacingAfterDependentNoun(string text, string leftForm, string leftTag,
+        string rightForm, string rightTag, bool expected)
+    {
+        int boundary = text[1] == ' ' ? 2 : 1;
+        Morpheme[] tokens = [new(0, 1, leftForm, leftTag, 0), new(boundary, 1, rightForm, rightTag, 0)];
+        var candidates = KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.RequiredDependentNounSpacing(tokens)).ToArray();
+        if (expected)
+        {
+            var candidate = Assert.Single(candidates);
+            Assert.Equal(new TextRange(boundary, 0), candidate.Range);
+            Assert.Equal(" ", candidate.Replacement);
+        }
+        else
+            Assert.Empty(candidates);
+    }
+
+    [Theory]
     [InlineData("탈거야", true)]
     [InlineData("탈거다", true)]
     [InlineData("탈거예요", true)]

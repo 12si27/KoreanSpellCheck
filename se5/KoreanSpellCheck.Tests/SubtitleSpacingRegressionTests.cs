@@ -83,6 +83,34 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("꾸곤해", "곤", "EC", "VX", 0, true)]
+    [InlineData("먹고는했다", "고는", "EC", "VX", 0, true)]
+    [InlineData("읽곤 했다", "곤", "EC", "VX", 0, false)]
+    [InlineData("꾸곤해", "곤", "EC", "VX", 1, false)]
+    [InlineData("곤해", "곤", "NNG", "XSA", 0, false)]
+    [InlineData("궁금해하다", "어", "EC", "VX", 0, false)]
+    public void RequiresHabitualAuxiliarySpacing(string text, string ending, string endingTag,
+        string auxiliaryTag, float typoCost, bool expected)
+    {
+        var start = ending == "어" ? 2 : text.IndexOf(ending, StringComparison.Ordinal);
+        var boundary = start + ending.Length;
+        var auxiliaryStart = boundary < text.Length && text[boundary] == ' ' ? boundary + 1 : boundary;
+        Morpheme[] tokens = [new(start, ending.Length, ending, endingTag, typoCost),
+            new(auxiliaryStart, 1, "하", auxiliaryTag, 0)];
+
+        var candidates = KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.RequiredAuxiliarySpacing(tokens)).ToArray();
+        if (expected)
+        {
+            var candidate = Assert.Single(candidates);
+            Assert.Equal(new TextRange(boundary, 0), candidate.Range);
+            Assert.Equal(SuggestionReason.Auxiliary, candidate.Reason);
+        }
+        else
+            Assert.Empty(candidates);
+    }
+
+    [Theory]
     [InlineData("VV")]
     [InlineData("VX")]
     public void RequiresSpacingBeforeBodaAfterLongDerivedPredicate(string tag)

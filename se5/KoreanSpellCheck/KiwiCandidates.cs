@@ -162,14 +162,15 @@ internal static partial class KiwiCandidates
         {
             var left = tokens[index - 1];
             var right = tokens[index];
-            if (left.End == right.Start && (IsObligationAuxiliary(left, right) ||
+            if (left.End == right.Start && (IsRequiredHaAuxiliary(left, right) ||
                 IsRequiredDerivedAuxiliarySpacing(tokens, left, right)))
                 yield return new("kiwi.spacing", IssueKind.Spacing, new TextRange(right.Start, 0), " ");
         }
     }
 
-    private static bool IsObligationAuxiliary(Morpheme? left, Morpheme? right) =>
-        left is { Tag: "EC", Form: "어야" or "아야" or "여야", TypoCost: 0 } &&
+    // Obligation (-어야 하다) and habitual actions (-곤/-고는 하다).
+    private static bool IsRequiredHaAuxiliary(Morpheme? left, Morpheme? right) =>
+        left is { Tag: "EC", Form: "어야" or "아야" or "여야" or "곤" or "고는", TypoCost: 0 } &&
         right is { Tag: "VX", Form: "하", TypoCost: 0 };
 
     // A derived predicate conjugated to at least three surface syllables
@@ -294,7 +295,7 @@ internal static partial class KiwiCandidates
         if (left?.Tag == "ETM" && right?.Tag is "NNG" or "NNB") return SuggestionReason.EndingNoun;
         if (left?.Tag == "MAG") return SuggestionReason.Adverb;
         if ((left is { Tag: "EC", Form: "고" } && right?.Tag == "VX") ||
-            IsObligationAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right))
+            IsRequiredHaAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right))
             return SuggestionReason.Auxiliary;
         if ((left is { Tag: "NNB", Form: "수" } && right?.Tag == "VA") ||
             (right is not null && IsPredicate(right) && IsRequiredDependentNounBoundary(left, right)))
@@ -555,7 +556,7 @@ internal static partial class KiwiCandidates
             (left is { Tag: "MAG", Form: "같이" } && predicate && right.Form != "하" &&
              (left.Start == 0 || !IsHangul(text[left.Start - 1]))) ||
             (left is { Tag: "EC", Form: "고" } && right.Tag == "VX" && right.Form is "싶" or "있") ||
-            IsObligationAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right) ||
+            IsRequiredHaAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right) ||
             IsRequiredDependentNounBoundary(left, right) ||
             (left is { Tag: "NNB", Form: "수" } && right.Tag == "VA" && right.Form is "있" or "없" &&
              tokens.Any(token => token.Tag == "ETM" && token.End <= left.Start &&

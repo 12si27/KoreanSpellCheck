@@ -23,31 +23,11 @@
   },
   {
     "Action": "Replace",
-    "Target": "아니였다",
-    "Replacement": "아니었다",
+    "Target": "아니였",
+    "Replacement": "아니었",
     "Kind": "Spelling",
-    "Reason": "‘아니다’의 과거형은 ‘아니었-’으로 적습니다."
-  },
-  {
-    "Action": "Replace",
-    "Target": "아니였어",
-    "Replacement": "아니었어",
-    "Kind": "Spelling",
-    "Reason": "‘아니다’의 과거형은 ‘아니었-’으로 적습니다."
-  },
-  {
-    "Action": "Replace",
-    "Target": "아니였어요",
-    "Replacement": "아니었어요",
-    "Kind": "Spelling",
-    "Reason": "‘아니다’의 과거형은 ‘아니었-’으로 적습니다."
-  },
-  {
-    "Action": "Replace",
-    "Target": "아니였습니다",
-    "Replacement": "아니었습니다",
-    "Kind": "Spelling",
-    "Reason": "‘아니다’의 과거형은 ‘아니었-’으로 적습니다."
+    "Reason": "‘아니다’의 과거형은 ‘아니었-’으로 적습니다.",
+    "MatchInsideWord": true
   },
   {
     "Action": "Replace",

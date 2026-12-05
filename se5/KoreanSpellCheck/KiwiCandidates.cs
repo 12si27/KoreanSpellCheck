@@ -51,6 +51,7 @@ internal static partial class KiwiCandidates
             var replacement = PastEndingReplacement(text, tokens, token, original);
             if (replacement is not null && original != replacement && original.All(IsHangul) &&
                 !IsInterruptedSyllable(text, token) &&
+                !IsProtectedPronounTypo(token, original) &&
                 // Don't let an uncertain particle correction change its grammatical role.
                 (token.Tag != "JKG" || original is not ("이" or "가" or "을" or "를" or "은" or "는")))
             {
@@ -75,6 +76,15 @@ internal static partial class KiwiCandidates
             yield return new("kiwi.basic-typo", IssueKind.Spelling, new TextRange(token.Start, 2), "예요");
         }
     }
+
+    // A valid personal pronoun can be misread as another person by fuzzy
+    // analysis (네가 -> 나/NP + 가/JKS). Do not change the speaker or addressee
+    // based on a model spelling score; explicit dictionary rules still apply.
+    private static bool IsProtectedPronounTypo(Morpheme token, string original) =>
+        token.Tag == "NP" &&
+        original is "나" or "너" or "저" or "내" or "네" or "제" or
+            "우리" or "저희" or "너희" or "니" or "너네" or "얘" or "걔" or "쟤" or
+            "내가" or "네가" or "제가";
 
     // A standalone past-tense ending must agree with a regular, unchanged
     // consonant-final stem. Kiwi's fuzzy search can otherwise change both the

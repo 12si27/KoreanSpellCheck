@@ -250,6 +250,27 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("네가", "네", "나")]
+    [InlineData("내가", "내", "너")]
+    [InlineData("제가", "제", "저")]
+    [InlineData("나를", "나", "너")]
+    [InlineData("너희는", "너희", "우리")]
+    [InlineData("우리도", "우리", "저희")]
+    public void DoesNotChangeValidPersonalPronouns(string text, string original, string modelForm)
+    {
+        Morpheme[] tokens = [new(0, original.Length, modelForm, "NP", 0.5f),
+            new(original.Length, 1, text[original.Length..], "JKS", 0.5f)];
+        Assert.Empty(KiwiCandidates.Typos(text, tokens));
+    }
+
+    [Fact]
+    public void StillCorrectsUnambiguousNonPronounTypos()
+    {
+        Morpheme[] tokens = [new(0, 3, "펜타곤", "NNP", 1)];
+        Assert.Equal("펜타곤", Assert.Single(KiwiCandidates.Typos("팬타곤", tokens)).Replacement);
+    }
+
+    [Theory]
     [InlineData("찾앗을런지", "찾", "었", "았")]
     [InlineData("먹엇어", "먹", "았", "었")]
     [InlineData("먹앗어", "먹", "었", "었")]

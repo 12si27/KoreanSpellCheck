@@ -249,6 +249,54 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("는|그저", "는", "JX", "그저", "MAG", true)]
+    [InlineData("가|정말", "가", "JKS", "정말", "MAG", true)]
+    [InlineData("를|그냥", "를", "JKO", "그냥", "MAG", true)]
+    [InlineData("그저|별일", "그저", "MAG", "별일", "NNG", true)]
+    [InlineData("정말|사람", "정말", "MAG", "사람", "NNG", true)]
+    [InlineData("별일|없이", "별일", "NNG", "없이", "MAG", true)]
+    [InlineData("이유|없이", "이유", "NNG", "없이", "MAG", true)]
+    [InlineData("문제|없이", "문제", "NNG", "없이", "MAG", true)]
+    [InlineData("없이|살고", "없이", "MAG", "살", "VV", true)]
+    [InlineData("그저|바라봐", "그저", "MAG", "바라보", "VV", true)]
+    [InlineData("끝|없이", "끝", "NNG", "없이", "MAG", false)]
+    [InlineData("틀림|없이", "틀림", "NNG", "없이", "MAG", false)]
+    [InlineData("끊임|없이", "끊임", "NNG", "없이", "MAG", false)]
+    [InlineData("그저|께", "그저", "MAG", "께", "NNG", false)]
+    [InlineData("다시|마", "다시", "MAG", "마", "NNG", false)]
+    [InlineData("없이|하다", "없이", "MAG", "하", "VV", false)]
+    [InlineData("비디오|게임", "비디오", "NNG", "게임", "NNG", false)]
+    [InlineData("게임|하다", "게임", "NNG", "하", "VV", false)]
+    public void GeneratesOnlyReliableAdverbBoundaries(string marked, string leftForm, string leftTag,
+        string rightForm, string rightTag, bool expected)
+    {
+        var boundary = marked.IndexOf('|');
+        var text = marked.Replace("|", "");
+        Morpheme[] tokens = [new(0, boundary, leftForm, leftTag, 0),
+            new(boundary, Math.Min(rightForm.Length, text.Length - boundary), rightForm, rightTag, 0)];
+
+        var candidates = KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.RequiredWordBoundarySpacing(tokens)).ToArray();
+        if (expected)
+        {
+            var candidate = Assert.Single(candidates);
+            Assert.Equal(new TextRange(boundary, 0), candidate.Range);
+            Assert.True(KiwiCandidates.IsRequiredAdverbBoundary(tokens, boundary));
+        }
+        else
+            Assert.Empty(candidates);
+    }
+
+    [Fact]
+    public void DoesNotGenerateAdverbGapForTypoOrExistingSpace()
+    {
+        Morpheme[] fuzzy = [new(0, 1, "는", "JX", 0), new(1, 2, "그저", "MAG", 1)];
+        Morpheme[] spaced = [new(0, 1, "는", "JX", 0), new(2, 2, "그저", "MAG", 0)];
+        Assert.Empty(KiwiCandidates.RequiredWordBoundarySpacing(fuzzy));
+        Assert.Empty(KiwiCandidates.RequiredWordBoundarySpacing(spaced));
+    }
+
+    [Theory]
     [InlineData("탈거야", true)]
     [InlineData("탈거다", true)]
     [InlineData("탈거예요", true)]

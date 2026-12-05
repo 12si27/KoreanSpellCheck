@@ -232,6 +232,36 @@ internal static partial class KiwiCandidates
         left is { Tag: "JKC", Form: "이" or "가", TypoCost: 0 } &&
         right is { Tag: "VCN", Form: "아니", TypoCost: 0 };
 
+    // Generate only explicit, independent adverb boundaries. In particular,
+    // NNG + 없이 is not a general rule: 끝없이, 틀림없이, etc. are words.
+    private static bool IsRequiredAdverbBoundary(Morpheme? left, Morpheme? right)
+    {
+        if (left is not { TypoCost: 0, Length: > 0 } ||
+            right is not { TypoCost: 0, Length: > 0 } || left.End != right.Start)
+            return false;
+
+        var independent = right is { Tag: "MAG", Form: "그저" or "정말" or "그냥" or "너무" };
+        if (independent && left.Tag is "JX" or "JKS" or "JKO" or "JKB" or "JKC" or "JC")
+            return true;
+
+        if (left is { Tag: "MAG", Form: "그저" or "정말" or "그냥" or "너무" } &&
+            right.Tag is "NNG" or "NP" && right.Form != "께")
+            return true;
+
+        if (left is { Tag: "NNG", Form: "별일" or "이유" or "문제" } &&
+            right is { Tag: "MAG", Form: "없이" })
+            return true;
+
+        return left is { Tag: "MAG", Form: "그저" or "없이" } &&
+            (right.Tag == "MAG" || (IsPredicate(right) &&
+                !(left.Form == "없이" && right.Form == "하")));
+    }
+
+    internal static bool IsRequiredAdverbBoundary(IReadOnlyList<Morpheme> tokens, int boundary) =>
+        IsRequiredAdverbBoundary(
+            tokens.LastOrDefault(token => token.End == boundary && token.Length > 0),
+            tokens.FirstOrDefault(token => token.Start == boundary && token.Length > 0));
+
     internal static IEnumerable<Candidate> RequiredWordBoundarySpacing(IReadOnlyList<Morpheme> tokens)
     {
         for (var index = 1; index < tokens.Count; index++)
@@ -239,7 +269,7 @@ internal static partial class KiwiCandidates
             var left = tokens[index - 1];
             var right = tokens[index];
             if (left.Length > 0 && right.Length > 0 && left.End == right.Start &&
-                IsRequiredNegativeCopulaBoundary(left, right))
+                (IsRequiredNegativeCopulaBoundary(left, right) || IsRequiredAdverbBoundary(left, right)))
                 yield return new("kiwi.spacing", IssueKind.Spacing, new TextRange(right.Start, 0), " ");
         }
     }
@@ -577,6 +607,7 @@ internal static partial class KiwiCandidates
             IsRequiredHaAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right) ||
             IsRequiredDependentNounBoundary(left, right) ||
             IsRequiredNegativeCopulaBoundary(left, right) ||
+            IsRequiredAdverbBoundary(left, right) ||
             (left is { Tag: "NNB", Form: "수" } && right.Tag == "VA" && right.Form is "있" or "없" &&
              tokens.Any(token => token.Tag == "ETM" && token.End <= left.Start &&
                  text.AsSpan(token.End, left.Start - token.End).IndexOfAnyExcept(' ') < 0));

@@ -160,6 +160,11 @@ internal sealed class SpellCheckSession
             tokens.Any(token => token.Start == candidate.Range.Start &&
                 (token.Tag.StartsWith("VV", StringComparison.Ordinal) || token.Tag.StartsWith("VA", StringComparison.Ordinal))))
             .Select(candidate => candidate.Range.Start).ToHashSet();
+        // Even a zero-cost adverb analysis can mistake a compound for
+        // separate words. Reuse the top-N intact-word ambiguity guard.
+        var adverbBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&
+            candidate.Range.Length == 0 && KiwiCandidates.IsRequiredAdverbBoundary(tokens, candidate.Range.Start))
+            .Select(candidate => candidate.Range.Start).ToHashSet();
         // An ending or an intact word may span a proposed boundary.
         var ambiguousBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&
             candidate.Range.Length == 0 &&
@@ -168,6 +173,7 @@ internal sealed class SpellCheckSession
             .Select(candidate => candidate.Range.Start).ToHashSet();
         ambiguousBoundaries.UnionWith(determinerBoundaries);
         ambiguousBoundaries.UnionWith(predicateBoundaries);
+        ambiguousBoundaries.UnionWith(adverbBoundaries);
         if (ambiguousBoundaries.Count > 0)
         {
             var alternatives = kiwi.AnalyzeAlternatives(text, 10);
@@ -187,7 +193,7 @@ internal sealed class SpellCheckSession
             ambiguousBoundaries.RemoveWhere(boundary =>
             {
                 var determiner = determinerBoundaries.Contains(boundary);
-                if ((determiner || predicateBoundaries.Contains(boundary)) &&
+                if ((determiner || predicateBoundaries.Contains(boundary) || adverbBoundaries.Contains(boundary)) &&
                     alternatives.Skip(1).Any(alternative => alternatives[0].Score - alternative.Score <= 3.0f &&
                         HasIntactMorpheme(alternative, boundary)))
                     return false;

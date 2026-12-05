@@ -29,6 +29,18 @@ if rid.startswith("win-"):
     generator = {"17": "Visual Studio 17 2022", "18": "Visual Studio 18 2026"}[vs_version]
     options += ["-G", generator, "-A", "ARM64" if arch == "arm64" else "x64"]
     if arch == "arm64":
+        # Use streamvbyte's scalar path with MSVC ARM64. This revision includes
+        # x86 intrinsics for every MSVC target and assumes GNU macros for NEON.
+        header = source / "third_party/streamvbyte/src/streamvbyte_isadetection.h"
+        content = header.read_text()
+        arm = "#if defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC)"
+        sse = "#include <tmmintrin.h>\n#include <smmintrin.h>"
+        if content.count(arm) != 1 or content.count(sse) != 1:
+            raise RuntimeError("Review the streamvbyte MSVC ARM64 patch")
+        content = content.replace(arm,
+                                  "#if (defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC)) && !defined(_MSC_VER)")
+        header.write_text(content.replace(sse, "#if defined(_M_IX86) || defined(_M_AMD64)\n" + sse + "\n#endif"))
+
         cmake = source / "CMakeLists.txt"
         content = cmake.read_text()
         flag = '  set_source_files_properties(src/archImpl/neon.cpp PROPERTIES COMPILE_FLAGS "-march=armv8-a")'

@@ -208,6 +208,21 @@ public sealed class SubtitleSpacingRegressionTests
         Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
     }
 
+    [Theory]
+    [InlineData("본모습을", "본", "MM", "모습", 2, true)]
+    [InlineData("긴팔을", "ᆫ", "ETM", "팔", 1, true)]
+    [InlineData("본책을", "ᆫ", "ETM", "책", 1, false)]
+    [InlineData("긴머리를", "ᆫ", "ETM", "머리", 2, false)]
+    public void ProtectsEstablishedJoinedWords(string text, string leftForm, string leftTag,
+        string rightForm, int rightLength, bool expected)
+    {
+        var analysis = Assert.Single(AnalysisText.FromCue(0, text));
+        Morpheme[] tokens = [new(0, 1, leftForm, leftTag, 0), new(1, rightLength, rightForm, "NNG", 0)];
+        var candidate = Assert.Single(KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.Spacing(text, text.Insert(1, " "))));
+        Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
     [Fact]
     public void KeepsJoinedHanMadiAsAmbiguous()
     {

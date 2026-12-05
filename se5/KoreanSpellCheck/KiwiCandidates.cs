@@ -380,6 +380,18 @@ internal static partial class KiwiCandidates
             text.AsSpan(left.Start, right.End - left.Start).SequenceEqual("한마디"))
             return true;
 
+        // 본모습 is a prefixed word and 긴팔 can denote a garment. A
+        // determiner/adnominal analysis is not enough to split either.
+        // Keep the literal "본 모습"/"긴 팔" reading available in ambiguous mode.
+        if (left.TypoCost == 0 && right.TypoCost == 0 &&
+            right.Tag == "NNG" && left.Tag is "MM" or "ETM" &&
+            text.AsSpan(left.Start, right.End - left.Start).SequenceEqual("본모습"))
+            return true;
+
+        if (left is { Tag: "ETM", TypoCost: 0 } && right is { Tag: "NNG", Form: "팔", TypoCost: 0 } &&
+            text.AsSpan(left.Start, right.End - left.Start).SequenceEqual("긴팔"))
+            return true;
+
         // 에선 may be 에서는, not 에 + 서다. Keep the possible split
         // available for the literal standing interpretation (앞에 선 사람).
         if (left is { Tag: "JKB", Form: "에", TypoCost: 0 } &&

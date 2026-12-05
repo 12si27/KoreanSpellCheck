@@ -138,9 +138,13 @@ internal sealed class SpellCheckSession
         var candidates = KiwiCandidates.Typos(text, tokens)
             .Where(candidate => basicTypos.Contains(candidate) ||
                 !protectedNames.Contains(text.Substring(candidate.Range.Start, candidate.Range.Length)))
-            .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text)));
+            .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text))
+                .Union(KiwiCandidates.RequiredAuxiliarySpacing(tokens)));
 
         var filtered = KiwiCandidates.Filter(text, tokens, candidates).ToList();
+        var determinerBoundaries = filtered.Where(candidate => candidate.Reason == SuggestionReason.DeterminerNoun &&
+            tokens.Any(token => token.Start == candidate.Range.Start && token.Tag == "NNB"))
+            .Select(candidate => candidate.Range.Start).ToHashSet();
         // An ending can also span a boundary analyzed as an ending followed by
         // a verb, as well as one analyzed as a modifier and dependent noun.
         var ambiguousBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&
@@ -151,6 +155,7 @@ internal sealed class SpellCheckSession
               tokens.Any(token => token.Start == candidate.Range.Start &&
                   (token.Tag.StartsWith("VV", StringComparison.Ordinal) || token.Tag.StartsWith("VA", StringComparison.Ordinal))))))
             .Select(candidate => candidate.Range.Start).ToHashSet();
+        ambiguousBoundaries.UnionWith(determinerBoundaries);
         if (ambiguousBoundaries.Count > 0)
         {
             var alternatives = kiwi.AnalyzeAlternatives(text, 10);
@@ -165,6 +170,10 @@ internal sealed class SpellCheckSession
 
             ambiguousBoundaries.RemoveWhere(boundary =>
             {
+                if (determinerBoundaries.Contains(boundary))
+                    return !alternatives.Skip(1).Any(alternative => alternatives[0].Score - alternative.Score <= 3.0f &&
+                        HasIntactMorpheme(alternative, boundary));
+
                 var right = tokens.FirstOrDefault(token => token.Start == boundary && token.Tag == "NNB");
                 // A subtitle ending at punctuation often lacks the rest of a
                 // spoken sentence; retain less dominant ending analyses there.

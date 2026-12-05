@@ -90,8 +90,22 @@ internal static partial class KiwiCandidates
         }
     }
 
-    // Accept only model-proposed edits at dependable boundaries. This does not
-    // generate spelling/grammar corrections or rewrite any token.
+    internal static IEnumerable<Candidate> RequiredAuxiliarySpacing(IReadOnlyList<Morpheme> tokens)
+    {
+        for (var index = 1; index < tokens.Count; index++)
+        {
+            var left = tokens[index - 1];
+            var right = tokens[index];
+            if (left.End == right.Start && IsObligationAuxiliary(left, right))
+                yield return new("kiwi.spacing", IssueKind.Spacing, new TextRange(right.Start, 0), " ");
+        }
+    }
+
+    private static bool IsObligationAuxiliary(Morpheme? left, Morpheme? right) =>
+        left is { Tag: "EC", Form: "어야" or "아야" or "여야", TypoCost: 0 } &&
+        right is { Tag: "VX", Form: "하", TypoCost: 0 };
+
+    // Accept spacing candidates only at dependable boundaries.
     internal static IEnumerable<Candidate> Filter(string text, IReadOnlyList<Morpheme> tokens,
         IEnumerable<Candidate> candidates)
     {
@@ -135,7 +149,8 @@ internal static partial class KiwiCandidates
         if (left?.Tag == "NNG" && right?.Tag == "MM") return SuggestionReason.NounDeterminer;
         if (left?.Tag == "ETM" && right?.Tag is "NNG" or "NNB") return SuggestionReason.EndingNoun;
         if (left?.Tag == "MAG") return SuggestionReason.Adverb;
-        if (left is { Tag: "EC", Form: "고" } && right?.Tag == "VX") return SuggestionReason.Auxiliary;
+        if ((left is { Tag: "EC", Form: "고" } && right?.Tag == "VX") ||
+            IsObligationAuxiliary(left, right)) return SuggestionReason.Auxiliary;
         if (left is { Tag: "NNB", Form: "수" } && right?.Tag == "VA") return SuggestionReason.DependentNoun;
         return SuggestionReason.WordBoundary;
     }
@@ -187,8 +202,7 @@ internal static partial class KiwiCandidates
         if (left.Tag == "MM" && right.Tag is "NNG" or "NNB")
         {
             return !JoinedDemonstratives.Contains(text[left.Start..right.End]) &&
-                left.Form != "왠" && !(left.Form == "몇" && right.Form == "일") &&
-                (right.Tag == "NNG" || left.Form is "몇" or "두" or "세" or "네");
+                left.Form != "왠" && !(left.Form == "몇" && right.Form == "일");
         }
 
         // A noun followed by a determiner and its noun is a word boundary. This
@@ -203,8 +217,12 @@ internal static partial class KiwiCandidates
             right.Tag.StartsWith("VA", StringComparison.Ordinal);
         var derivedPredicate = right.Tag is "NNG" or "XR" &&
             tokens.Any(token => token.Start == right.End && token.Tag is "XSV" or "XSA");
+        var modifiedDependentNoun = left.Tag == "NNB" &&
+            tokens.Any(token => token.Tag == "MM" && token.End <= left.Start &&
+                text.AsSpan(token.End, left.Start - token.End).IndexOfAnyExcept(' ') < 0);
 
-        return ((left.Tag is "EC" or "EF" || left.Tag.StartsWith('J')) && (predicate || derivedPredicate)) ||
+        return ((left.Tag is "EC" or "EF" || left.Tag.StartsWith('J') || modifiedDependentNoun) &&
+                (predicate || derivedPredicate)) ||
             (left.Tag == "ETM" && right.Tag is "NNG" or "NNB" && !derivedPredicate &&
              !tokens.Any(token => token.Start == right.End && token.Tag == "XSA")) ||
             (left.Tag == "MAG" && IndependentAdverbs.Contains(left.Form) && (predicate || right.Tag == "MAG")) ||
@@ -212,6 +230,7 @@ internal static partial class KiwiCandidates
              ((left.Form == "안" && right.Form != "되") || (left.Form == "같이" && right.Form != "하")) &&
              (left.Start == 0 || !IsHangul(text[left.Start - 1]))) ||
             (left is { Tag: "EC", Form: "고" } && right.Tag == "VX" && right.Form is "싶" or "있") ||
+            IsObligationAuxiliary(left, right) ||
             (left is { Tag: "NNB", Form: "수" } && right.Tag == "VA" && right.Form is "있" or "없" &&
              tokens.Any(token => token.Tag == "ETM" && token.End <= left.Start &&
                  text.AsSpan(token.End, left.Start - token.End).IndexOfAnyExcept(' ') < 0));

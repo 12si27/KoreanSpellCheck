@@ -35,7 +35,6 @@ internal sealed class UiStrings
         ApplyCountFormat = "적용할 자막 {0}개",
         Cancel = "취소",
         DiscardChangesPrompt = "변경한 내용을 적용하지 않고 닫을까요?",
-        ContinueEditing = "계속 편집",
         Close = "닫기",
         ApplySelected = "선택 적용",
         ApplyRowAutomationFormat = "{0}번 자막 수정 적용",
@@ -88,7 +87,6 @@ internal sealed class UiStrings
         ApplyCountFormat = "Subtitles to apply: {0}",
         Cancel = "Cancel",
         DiscardChangesPrompt = "Close without applying your changes?",
-        ContinueEditing = "Keep editing",
         Close = "Close",
         ApplySelected = "Apply selected",
         ApplyRowAutomationFormat = "Apply changes to subtitle {0}",
@@ -139,7 +137,6 @@ internal sealed class UiStrings
     public required string ApplyCountFormat { get; init; }
     public required string Cancel { get; init; }
     public required string DiscardChangesPrompt { get; init; }
-    public required string ContinueEditing { get; init; }
     public required string Close { get; init; }
     public required string ApplySelected { get; init; }
     public required string ApplyRowAutomationFormat { get; init; }

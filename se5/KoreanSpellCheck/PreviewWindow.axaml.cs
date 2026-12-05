@@ -85,7 +85,7 @@ public partial class PreviewWindow : Window
         EditHint.Text = _strings.EditHint;
         CancelButton.Content = _strings.Cancel;
         DiscardPromptMessage.Text = _strings.DiscardChangesPrompt;
-        KeepEditingButton.Content = _strings.ContinueEditing;
+        KeepEditingButton.Content = _strings.Cancel;
         DiscardButton.Content = _strings.Close;
         Apply.Content = _strings.ApplySelected;
         EmptyTitle.Text = _strings.NoSuggestionsTitle;
@@ -455,7 +455,7 @@ public partial class PreviewWindow : Window
             CancelButton.IsCancel = false;
             Apply.IsDefault = false;
             DiscardPromptMessage.Text = _strings.DiscardChangesPrompt;
-            KeepEditingButton.Content = _strings.ContinueEditing;
+            KeepEditingButton.Content = _strings.Cancel;
             DiscardButton.Content = _strings.Close;
             DiscardPrompt.IsVisible = true;
             KeepEditingButton.IsCancel = true;

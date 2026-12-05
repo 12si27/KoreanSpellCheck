@@ -53,7 +53,7 @@ public partial class DictionaryWindow : Window
         CancelButton.Content = strings.Cancel;
         DoneButton.Content = T("저장", "Save");
         DiscardMessage.Text = T("교정 사전의 변경 사항을 저장하지 않고 닫을까요?", "Close without saving dictionary changes?");
-        KeepEditingButton.Content = strings.ContinueEditing;
+        KeepEditingButton.Content = strings.Cancel;
         DiscardButton.Content = T("저장 안 함", "Discard changes");
         Entries.ItemTemplate = new FuncDataTemplate<DictionaryEntry>((entry, _) => entry is null ? null : BuildEntry(entry));
         Refresh(_defaults.Count > 0 ? 0 : -1);

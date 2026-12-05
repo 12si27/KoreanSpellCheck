@@ -137,6 +137,19 @@ jobs:
           test -s "$destination/$library"
           test -s "$destination/models/cong/base/cong.mdl"
 
+          plugin_dir="$RUNNER_TEMP/staging/KoreanSpellCheck"
+          cp "$GITHUB_WORKSPACE/LICENSE.txt" "$plugin_dir/LICENSE.txt"
+          cat > "$plugin_dir/SOURCE.txt" <<EOF
+          Plugin source and build scripts for this package:
+          $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA
+
+          Bundled Kiwi dependency and its build revision:
+          $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/kiwi-deps-v$version-r1
+
+          Kiwi upstream source and third-party revisions are listed in kiwi-licenses/SOURCES.md.
+          The dependency build script records the Windows ARM64 streamvbyte changes.
+          EOF
+
       - name: Validate manifest and package zip
         env:
           BUILD_RID: ${{ matrix.rid }}

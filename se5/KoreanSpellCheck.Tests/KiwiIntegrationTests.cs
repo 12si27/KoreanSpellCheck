@@ -334,6 +334,34 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
+    public void CorrectsSpacingBeforeDerivedPredicatesWithOrWithoutTypos()
+    {
+        string[] originals = ["새것처럼멀쩡해.", "새것처럼말쩡해."];
+        const string expected = "새것처럼 멀쩡해.";
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = originals.Select(text => new PluginParagraph { Text = text }).ToList(),
+            },
+        });
+
+        var suggestions = session.Check(default);
+        Assert.Equal(
+            [IssueKind.Spacing, IssueKind.Spelling, IssueKind.Spacing],
+            suggestions.Select(suggestion => suggestion.Candidate.Kind));
+        var output = session.Apply(suggestions).Subtitle!.Paragraphs!;
+        for (var index = 0; index < originals.Length; index++)
+        {
+            var cueSuggestions = suggestions.Where(item => item.Source.ParagraphIndex == index).ToArray();
+            var row = new SuggestionRow(index, originals[index], cueSuggestions, "SubRip", UiStrings.For("ko"), () => { });
+            Assert.Equal(expected, output[index].Text);
+            Assert.Equal(expected, row.SuggestedText);
+            Assert.Equal(expected, string.Concat(row.Diff.After.Select(part => part.Text)));
+        }
+    }
+
+    [KiwiFact]
     public void ChecksAllLinesWhenSubtitleEditSendsEmptySelection()
     {
         var session = new SpellCheckSession(new PluginRequest

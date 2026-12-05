@@ -248,7 +248,8 @@ internal sealed class SpellCheckSession
             var paragraph = _paragraphs[group.Key];
             var updated = paragraph.Text;
             var applied = new List<TextRange>();
-            foreach (var suggestion in group.OrderByDescending(item => item.Source.Range.Start))
+            foreach (var suggestion in group.OrderByDescending(item => item.Source.Range.Start)
+                         .ThenByDescending(item => item.Source.Range.Length))
             {
                 var range = suggestion.Source.Range;
                 if (range.Start < 0 || range.Length < 0 || range.End > paragraph.Text.Length ||

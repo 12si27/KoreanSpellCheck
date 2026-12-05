@@ -8,7 +8,8 @@ internal readonly record struct TextRange(int Start, int Length)
     internal int End => Start + Length;
 
     internal bool ConflictsWith(TextRange other) =>
-        Start == other.Start || (Start < other.End && other.Start < End);
+        (Start == other.Start && Length == 0 && other.Length == 0) ||
+        (Start < other.End && other.Start < End);
 }
 
 internal readonly record struct SourceRange(int ParagraphIndex, TextRange Range);

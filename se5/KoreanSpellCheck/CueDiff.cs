@@ -76,7 +76,9 @@ internal sealed partial record CueDiff(IReadOnlyList<DiffPart> Before, IReadOnly
         var beforeHighlights = new List<TextRange>(suggestions.Count);
         var afterHighlights = new List<TextRange>(suggestions.Count);
         var cursor = 0;
-        foreach (var suggestion in suggestions)
+        var ordered = suggestions.OrderBy(item => item.Source.Range.Start)
+            .ThenBy(item => item.Source.Range.Length).ToArray();
+        foreach (var suggestion in ordered)
         {
             var range = suggestion.Source.Range;
             var replacement = suggestion.Candidate.Replacement;
@@ -117,7 +119,7 @@ internal sealed partial record CueDiff(IReadOnlyList<DiffPart> Before, IReadOnly
         var after = revised.ToString();
         for (var index = 0; index < suggestions.Count; index++)
         {
-            if (suggestions[index].Candidate.Kind == IssueKind.Spacing)
+            if (ordered[index].Candidate.Kind == IssueKind.Spacing)
             {
                 beforeHighlights[index] = IncludeNeighbors(original, beforeHighlights[index]);
                 afterHighlights[index] = IncludeNeighbors(after, afterHighlights[index]);

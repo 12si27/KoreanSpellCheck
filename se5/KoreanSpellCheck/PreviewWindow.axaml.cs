@@ -858,7 +858,8 @@ internal sealed class SuggestionRow(
 
     private static string ApplySuggestions(string original, IReadOnlyList<Suggestion> suggestions, UiStrings strings)
     {
-        foreach (var suggestion in suggestions.OrderByDescending(item => item.Source.Range.Start))
+        foreach (var suggestion in suggestions.OrderByDescending(item => item.Source.Range.Start)
+                     .ThenByDescending(item => item.Source.Range.Length))
         {
             var range = suggestion.Source.Range;
             if (range.Start < 0 || range.Length < 0 || range.End > original.Length)

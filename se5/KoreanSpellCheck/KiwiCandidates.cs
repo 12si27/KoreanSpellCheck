@@ -201,11 +201,11 @@ internal static partial class KiwiCandidates
 
         var predicate = right.Tag.StartsWith("VV", StringComparison.Ordinal) ||
             right.Tag.StartsWith("VA", StringComparison.Ordinal);
-        var nominalPredicate = right.Tag == "NNG" &&
+        var derivedPredicate = right.Tag is "NNG" or "XR" &&
             tokens.Any(token => token.Start == right.End && token.Tag is "XSV" or "XSA");
 
-        return ((left.Tag is "EC" or "EF" || left.Tag.StartsWith('J')) && (predicate || nominalPredicate)) ||
-            (left.Tag == "ETM" && right.Tag is "NNG" or "NNB" && !nominalPredicate &&
+        return ((left.Tag is "EC" or "EF" || left.Tag.StartsWith('J')) && (predicate || derivedPredicate)) ||
+            (left.Tag == "ETM" && right.Tag is "NNG" or "NNB" && !derivedPredicate &&
              !tokens.Any(token => token.Start == right.End && token.Tag == "XSA")) ||
             (left.Tag == "MAG" && IndependentAdverbs.Contains(left.Form) && (predicate || right.Tag == "MAG")) ||
             (left.Tag == "MAG" && predicate &&

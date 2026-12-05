@@ -356,7 +356,12 @@ public partial class PreviewWindow : Window
         var beforePreview = BuildDiffCell(row.CurrentDiff.Before, _beforeHighlight);
         AddCell(beforePreview, 3);
         var afterPreview = BuildDiffCell(row.CurrentDiff.After, _afterHighlight);
-        AddCell(afterPreview, 4);
+        afterPreview.Margin = new Thickness(10, 8);
+        afterPreview.FontSize = 13;
+        afterPreview.VerticalAlignment = VerticalAlignment.Top;
+        var afterCell = new Border { Background = Brushes.Transparent, Child = afterPreview };
+        Grid.SetColumn(afterCell, 4);
+        grid.Children.Add(afterCell);
         var afterEditArea = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("*,Auto"),
@@ -400,9 +405,9 @@ public partial class PreviewWindow : Window
             if (text != row.EditorText) _modified = true;
             row.SetEditedText(text);
         };
-        afterPreview.DoubleTapped += (_, _) =>
+        afterCell.DoubleTapped += (_, _) =>
         {
-            afterPreview.IsVisible = false;
+            afterCell.IsVisible = false;
             afterEditArea.IsVisible = true;
             afterEditor.Focus();
             afterEditor.CaretIndex = afterEditor.Text?.Length ?? 0;
@@ -441,7 +446,7 @@ public partial class PreviewWindow : Window
             SetDiffCell(beforePreview, diff.Before, _beforeHighlight);
             SetDiffCell(afterPreview, diff.After, _afterHighlight);
             afterEditArea.IsVisible = false;
-            afterPreview.IsVisible = true;
+            afterCell.IsVisible = true;
             if (ReferenceEquals(Results.SelectedItem, row))
                 UpdateReasons();
         }

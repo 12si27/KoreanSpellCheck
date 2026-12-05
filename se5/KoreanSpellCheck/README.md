@@ -14,6 +14,8 @@ Open **Plugins → Korean Spell Check** and choose **All lines** or **Selected l
 The plugin uses Kiwi’s built-in typo and spacing suggestions. Fuzzy typo matching also considers single-jamo edits when the original form is not already in the dictionary. Before checking, the plugin collects proper nouns recognized by Kiwi's basic analysis across the subtitle and protects matching words from fuzzy-only corrections. This is heuristic and may miss names or suppress valid corrections. A precision-first filter also skips uncertain spacing edits, such as splitting names, accepted auxiliary-verb spellings and common lexical compounds.
 The preview UI follows Subtitle Edit’s Korean or English UI language.
 
+Use **Export CSV** in the preview to save all generated suggestions, including ambiguous suggestions hidden by the current setting or category filter. The CSV includes the original and suggested subtitle text, selection/edit state, rule and ambiguity decisions, plus Kiwi scores and token analyses for offline review.
+
 ## Install
 
 Requires Subtitle Edit 5.4.0 or later. Pick the ZIP for your OS and architecture (x64 or ARM64 on Windows, Linux, and macOS). Each ZIP includes the .NET runtime, Kiwi engine, and base model, and works offline from first launch.

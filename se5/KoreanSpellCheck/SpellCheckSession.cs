@@ -3,7 +3,10 @@ using SubtitleEdit.Plugins.Shared;
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
 internal sealed record Suggestion(Candidate Candidate, SourceRange Source, string Original,
-    bool Ambiguous = false, string? ExclusionTarget = null);
+    bool Ambiguous = false, string? ExclusionTarget = null, KiwiAnalysis? Kiwi = null);
+
+internal sealed record KiwiAnalysis(float BestScore, IReadOnlyList<AnalysisResult> Alternatives,
+    IReadOnlyList<Morpheme> Tokens);
 
 internal sealed class SpellCheckSession
 {
@@ -14,7 +17,7 @@ internal sealed class SpellCheckSession
     private IReadOnlyList<AnalyzedText>? _analysis;
 
     private sealed record AnalyzedText(AnalysisText Source, IReadOnlyList<Morpheme> Tokens,
-        IReadOnlyList<Candidate> Candidates, HashSet<int> AmbiguousBoundaries);
+        IReadOnlyList<Candidate> Candidates, HashSet<int> AmbiguousBoundaries, KiwiAnalysis Kiwi);
 
     internal SpellCheckSession(PluginRequest request) : this(request, UiStrings.For(request.UiLanguage))
     {
@@ -134,7 +137,9 @@ internal sealed class SpellCheckSession
         HashSet<string> protectedNames)
     {
         var text = analysis.Text;
-        var tokens = kiwi.Analyze(text);
+        var bestAnalysis = kiwi.AnalyzeAlternatives(text, 1)[0];
+        var tokens = bestAnalysis.Tokens;
+        var kiwiAnalysis = new KiwiAnalysis(bestAnalysis.Score, [bestAnalysis], tokens);
         var basicTypos = KiwiCandidates.Typos(text, basic).ToHashSet();
         var candidates = KiwiCandidates.Typos(text, tokens)
             .Where(candidate => basicTypos.Contains(candidate) ||
@@ -163,6 +168,10 @@ internal sealed class SpellCheckSession
         if (ambiguousBoundaries.Count > 0)
         {
             var alternatives = kiwi.AnalyzeAlternatives(text, 10);
+            kiwiAnalysis = kiwiAnalysis with
+            {
+                Alternatives = alternatives,
+            };
             // A top-N search can rank an intact morpheme above the split found
             // by the single-best search. Preserve it if it needs no typo edit.
             var intactBoundaries = ambiguousBoundaries.Where(boundary =>
@@ -217,7 +226,7 @@ internal sealed class SpellCheckSession
             .Select(candidate => candidate.Range.Start));
 
         // Keep the candidates before dictionary conflicts are resolved so a later toggle can restore them.
-        return new(analysis, tokens, filtered, ambiguousBoundaries);
+        return new(analysis, tokens, filtered, ambiguousBoundaries, kiwiAnalysis);
     }
 
     private static bool HasIntactMorpheme(AnalysisResult alternative, int boundary) =>
@@ -244,7 +253,7 @@ internal sealed class SpellCheckSession
             }
 
             accepted.Add(new Suggestion(candidate, source, text.Substring(candidate.Range.Start, candidate.Range.Length),
-                ambiguous, GetExclusionTarget(text, candidate.Range)));
+                ambiguous, GetExclusionTarget(text, candidate.Range), analysis.Kiwi));
         }
 
         suggestions.AddRange(accepted.OrderBy(suggestion => suggestion.Source.Range.Start));

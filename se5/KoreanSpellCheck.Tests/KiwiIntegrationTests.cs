@@ -5,6 +5,24 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class KiwiIntegrationTests
 {
     [KiwiFact]
+    public void AttachesKiwiAnalysisToSuggestions()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = [new PluginParagraph { Text = "되요." }],
+            },
+        });
+
+        var suggestion = Assert.Single(session.Check(default));
+        var kiwi = Assert.IsType<KiwiAnalysis>(suggestion.Kiwi);
+
+        Assert.NotEmpty(kiwi.Tokens);
+        Assert.Equal(kiwi.BestScore, Assert.Single(kiwi.Alternatives).Score);
+    }
+
+    [KiwiFact]
     public void ReappliesDictionaryWithoutReopeningKiwi()
     {
         var session = new SpellCheckSession(new PluginRequest

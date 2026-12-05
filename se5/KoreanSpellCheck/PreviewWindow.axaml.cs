@@ -8,9 +8,11 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using SubtitleEdit.Plugins.Shared;
@@ -52,6 +54,8 @@ public partial class PreviewWindow : Window
         ExcludeAmbiguous.IsChecked = _preferences.ExcludeAmbiguous;
         ApplyDictionary.Content = _strings.IsKorean ? "교정 사전 적용" : "Apply correction dictionary";
         ApplyDictionary.IsChecked = _preferences.ApplyDictionary;
+        ExportCsvLabel.Text = _strings.ExportCsv;
+        AutomationProperties.SetName(ExportCsv, _strings.ExportCsv);
         var manageDictionaryLabel = _strings.IsKorean ? "사전 관리" : "Manage dictionary";
         ManageDictionaryLabel.Text = manageDictionaryLabel;
         AutomationProperties.SetName(ManageDictionary, manageDictionaryLabel);
@@ -275,6 +279,48 @@ public partial class PreviewWindow : Window
         _preferences.ExcludeAmbiguous = ExcludeAmbiguous.IsChecked == true;
         _preferences.Save();
         ShowSuggestions();
+    }
+
+    private async void OnExportCsv(object? sender, RoutedEventArgs e)
+    {
+        if (_allRows is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = _strings.ExportCsvTitle,
+                SuggestedFileName = "korean-spell-check.csv",
+                DefaultExtension = "csv",
+                FileTypeChoices =
+                [
+                    new FilePickerFileType("CSV")
+                    {
+                        Patterns = ["*.csv"],
+                        MimeTypes = ["text/csv"],
+                    },
+                ],
+            });
+            if (file is null)
+            {
+                return;
+            }
+
+            await using var stream = await file.OpenWriteAsync();
+            await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            SuggestionCsv.Write(writer, _allRows, _rows, _preferences.ExcludeAmbiguous, _filter, _strings);
+            await writer.FlushAsync();
+            Status.Text = _strings.Format(_strings.CsvExportedFormat, file.Name);
+            StatusBar.IsVisible = true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            Status.Text = _strings.Format(_strings.CsvExportFailedFormat, exception.Message);
+            StatusBar.IsVisible = true;
+        }
     }
 
     private async void OnApplyDictionary(object? sender, RoutedEventArgs e)

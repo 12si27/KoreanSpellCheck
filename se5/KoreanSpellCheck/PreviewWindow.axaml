@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="using:Projektanker.Icons.Avalonia"
         x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.PreviewWindow"
 Title="Korean Spell Check"
         Width="1000" Height="650" MinWidth="720" MinHeight="420"
@@ -147,11 +148,21 @@ Title="Korean Spell Check"
                         <Button x:Name="FilterSpacing" Classes="filter-chip" Tag="spacing" Click="OnFilter" />
                         <Button x:Name="FilterDictionary" Classes="filter-chip" Tag="dictionary" Click="OnFilter" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16" Margin="0,10,0,0">
-                        <ToggleButton x:Name="ExcludeAmbiguous" Classes="filter-option" Theme="{x:Null}" Click="OnExcludeAmbiguous" />
-                        <ToggleButton x:Name="ApplyDictionary" Classes="filter-option" Theme="{x:Null}" Click="OnApplyDictionary" />
-                        <Button x:Name="ManageDictionary" Classes="filter-chip" Click="OnManageDictionary" />
-                    </StackPanel>
+                    <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ToggleButton x:Name="ExcludeAmbiguous" Classes="filter-option" Theme="{x:Null}"
+                                          Margin="0,0,16,0" Click="OnExcludeAmbiguous" />
+                            <ToggleButton x:Name="ApplyDictionary" Classes="filter-option" Theme="{x:Null}"
+                                          Margin="0,0,16,0" Click="OnApplyDictionary" />
+                        </WrapPanel>
+                        <Button Grid.Column="1" x:Name="ManageDictionary" VerticalAlignment="Center"
+                                MinHeight="28" Padding="10,3" FontSize="12" Click="OnManageDictionary">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <icons:Icon Value="mdi-book-open-variant" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ManageDictionaryLabel" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
                     <TextBlock x:Name="ResultsSummary" Grid.Column="1" FontSize="13" Foreground="{DynamicResource ReviewMuted}"
                                Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" />
                 </Grid>

@@ -51,7 +51,9 @@ public partial class PreviewWindow : Window
         ExcludeAmbiguous.IsChecked = _preferences.ExcludeAmbiguous;
         ApplyDictionary.Content = _strings.IsKorean ? "교정 사전 적용" : "Apply correction dictionary";
         ApplyDictionary.IsChecked = _preferences.ApplyDictionary;
-        ManageDictionary.Content = _strings.IsKorean ? "교정 사전 관리" : "Manage dictionary";
+        var manageDictionaryLabel = _strings.IsKorean ? "사전 관리" : "Manage dictionary";
+        ManageDictionaryLabel.Text = manageDictionaryLabel;
+        AutomationProperties.SetName(ManageDictionary, manageDictionaryLabel);
         var placement = WindowPlacement.Load()?.Fit(Screens.All);
         if (placement is not null)
         {

@@ -56,6 +56,7 @@ public sealed class SubtitleSpacingRegressionTests
     [InlineData("동굴할|망을 봤어.", "ᆯ", "ETM", "망", "NNG", true)]
     [InlineData("멋져|보이더라.", "어", "EC", "보이", "VV", false)]
     [InlineData("그래|보여?", "어", "EC", "보이", "VV", false)]
+    [InlineData("갇혀|지내는", "어", "EC", "지내", "VV", false)]
     [InlineData("되돌려|보내다", "어", "EC", "보내", "VV", true)]
     [InlineData("껴|앉은 모습", "어", "EC", "앉", "VV", true)]
     [InlineData("먹고|갔다.", "고", "EC", "가", "VV", false)]
@@ -79,6 +80,30 @@ public sealed class SubtitleSpacingRegressionTests
         var candidate = new Candidate("kiwi.spacing", IssueKind.Spacing, new(boundary, 0), " ",
             leftTag == "ETM" ? SuggestionReason.EndingNoun : SuggestionReason.WordBoundary);
         Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
+    [Theory]
+    [InlineData("VV")]
+    [InlineData("VX")]
+    public void RequiresSpacingBeforeBodaAfterLongDerivedPredicate(string tag)
+    {
+        const string text = "분해해본다고";
+        var analysis = Assert.Single(AnalysisText.FromCue(0, text));
+        Morpheme[] tokens = [new(0, 2, "분해", "NNG", 0), new(2, 1, "하", "XSV", 0),
+            new(2, 1, "어", "EC", 0), new(3, 1, "보", tag, 0), new(3, 3, "ᆫ다고", "EC", 0)];
+        var candidate = Assert.Single(KiwiCandidates.Filter(text, tokens,
+            KiwiCandidates.RequiredAuxiliarySpacing(tokens)));
+        Assert.Equal(3, candidate.Range.Start);
+        Assert.Equal(SuggestionReason.Auxiliary, candidate.Reason);
+        Assert.False(KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
+    [Fact]
+    public void DoesNotForceOptionalSpacingAfterShortDerivedPredicate()
+    {
+        Morpheme[] tokens = [new(0, 1, "말", "NNG", 0), new(1, 1, "하", "XSV", 0),
+            new(1, 1, "어", "EC", 0), new(2, 1, "보", "VX", 0), new(2, 1, "아", "EF", 0)];
+        Assert.Empty(KiwiCandidates.RequiredAuxiliarySpacing(tokens));
     }
 
     [Theory]

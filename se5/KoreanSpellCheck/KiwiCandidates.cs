@@ -136,7 +136,8 @@ internal static partial class KiwiCandidates
         {
             var left = tokens[index - 1];
             var right = tokens[index];
-            if (left.End == right.Start && IsObligationAuxiliary(left, right))
+            if (left.End == right.Start && (IsObligationAuxiliary(left, right) ||
+                IsRequiredDerivedAuxiliarySpacing(tokens, left, right)))
                 yield return new("kiwi.spacing", IssueKind.Spacing, new TextRange(right.Start, 0), " ");
         }
     }
@@ -144,6 +145,22 @@ internal static partial class KiwiCandidates
     private static bool IsObligationAuxiliary(Morpheme? left, Morpheme? right) =>
         left is { Tag: "EC", Form: "어야" or "아야" or "여야", TypoCost: 0 } &&
         right is { Tag: "VX", Form: "하", TypoCost: 0 };
+
+    // A derived predicate with a surface stem of at least three syllables
+    // (분해해, 생각해) cannot take the optionally joined auxiliary 보다.
+    // Kiwi may tag the same 보다 as either VV or VX.
+    private static bool IsRequiredDerivedAuxiliarySpacing(IReadOnlyList<Morpheme> tokens,
+        Morpheme? left, Morpheme? right)
+    {
+        if (left is not { Tag: "EC", Form: "아" or "어" or "여", TypoCost: 0 } ||
+            right is not { Tag: "VV" or "VX", Form: "보", TypoCost: 0 } || left.End != right.Start)
+            return false;
+
+        return tokens.Any(suffix => suffix is { Tag: "XSV" or "XSA", Form: "하", TypoCost: 0 } &&
+            suffix.End == left.End && suffix.Start <= left.Start &&
+            tokens.Any(root => root.End == suffix.Start && root.Tag is "NNG" or "XR" &&
+                root.Length >= 2 && root.TypoCost == 0 && left.End - root.Start >= 3));
+    }
 
     // Accept spacing candidates only at dependable boundaries.
     internal static IEnumerable<Candidate> Filter(string text, IReadOnlyList<Morpheme> tokens,
@@ -169,7 +186,7 @@ internal static partial class KiwiCandidates
             {
                 var left = tokens.LastOrDefault(token => token.End == range.Start && token.Length > 0);
                 var right = tokens.FirstOrDefault(token => token.Start == range.End && token.Length > 0);
-                var reason = SpacingReason(candidate, left, right);
+                var reason = SpacingReason(candidate, tokens, left, right);
                 var context = left is not null && right is not null ? $"{left.Form} + {right.Form}" : null;
                 yield return candidate with { Reason = reason, Context = context };
             }
@@ -180,7 +197,8 @@ internal static partial class KiwiCandidates
         }
     }
 
-    private static SuggestionReason SpacingReason(Candidate candidate, Morpheme? left, Morpheme? right)
+    private static SuggestionReason SpacingReason(Candidate candidate, IReadOnlyList<Morpheme> tokens,
+        Morpheme? left, Morpheme? right)
     {
         if (candidate.Range.Length > 0)
             return right is not null && right.Tag.StartsWith('J') && left?.Tag is "NNG" or "NNP" or "NNB" or "NP" or "NR"
@@ -190,7 +208,8 @@ internal static partial class KiwiCandidates
         if (left?.Tag == "ETM" && right?.Tag is "NNG" or "NNB") return SuggestionReason.EndingNoun;
         if (left?.Tag == "MAG") return SuggestionReason.Adverb;
         if ((left is { Tag: "EC", Form: "고" } && right?.Tag == "VX") ||
-            IsObligationAuxiliary(left, right)) return SuggestionReason.Auxiliary;
+            IsObligationAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right))
+            return SuggestionReason.Auxiliary;
         if (left is { Tag: "NNB", Form: "수" } && right?.Tag == "VA") return SuggestionReason.DependentNoun;
         return SuggestionReason.WordBoundary;
     }
@@ -337,10 +356,10 @@ internal static partial class KiwiCandidates
 
         // A connective vowel followed by another predicate can be a compound
         // verb even if no intact analysis appears in the model's top N. Keep
-        // clear non-auxiliary 보이다 constructions (멋져 보이다, 그래 보여).
+        // clear non-auxiliary 보이다/지내다 constructions (멋져 보이다, 갇혀 지내다).
         return candidate.Reason == SuggestionReason.WordBoundary &&
             left is { Tag: "EC", Form: "아" or "어" or "여" } &&
-            IsPredicate(right) && right.Form != "보이";
+            IsPredicate(right) && right.Form is not ("보이" or "지내");
     }
 
     private static bool IsReliableSpacing(string text, IReadOnlyList<Morpheme> tokens, Candidate candidate)
@@ -429,7 +448,7 @@ internal static partial class KiwiCandidates
             (left is { Tag: "MAG", Form: "같이" } && predicate && right.Form != "하" &&
              (left.Start == 0 || !IsHangul(text[left.Start - 1]))) ||
             (left is { Tag: "EC", Form: "고" } && right.Tag == "VX" && right.Form is "싶" or "있") ||
-            IsObligationAuxiliary(left, right) ||
+            IsObligationAuxiliary(left, right) || IsRequiredDerivedAuxiliarySpacing(tokens, left, right) ||
             (left is { Tag: "NNB", Form: "수" } && right.Tag == "VA" && right.Form is "있" or "없" &&
              tokens.Any(token => token.Tag == "ETM" && token.End <= left.Start &&
                  text.AsSpan(token.End, left.Start - token.End).IndexOfAnyExcept(' ') < 0));

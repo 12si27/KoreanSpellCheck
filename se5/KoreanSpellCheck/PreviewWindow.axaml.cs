@@ -279,14 +279,15 @@ public partial class PreviewWindow : Window
         {
             try
             {
-                var window = new DictionaryWindow(_strings, CorrectionDictionary.Load(), this);
+                var defaults = CorrectionDictionary.Defaults();
+                var window = new DictionaryWindow(_strings, defaults, CorrectionDictionary.LoadSettings(defaults), this);
                 if (await window.ShowDialog<bool>(this) && _preferences.ApplyDictionary)
                 {
                     _modified = false;
                     await RunCheckAsync();
                 }
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
             {
                 ShowCheckError(exception);
             }

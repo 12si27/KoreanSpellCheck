@@ -7,17 +7,32 @@ public sealed class KiwiIntegrationTests
     [KiwiFact]
     public void AppliesDictionaryToInflectedExpression()
     {
+        (string Original, string Corrected)[] examples =
+        [
+            ("몇일이야?", "며칠이야?"),
+            ("되요. 다 됬어.", "돼요. 다 됐어."),
+            ("그 일은 잘됬나?", "그 일은 잘됐나?"),
+            ("안됬더라고.", "안됐더라고."),
+            ("그 역활을 맡았어.", "그 역할을 맡았어."),
+            ("틈틈히 책을 읽었어.", "틈틈이 책을 읽었어."),
+            ("<i>김치를 담궈.</i>", "<i>김치를 담가.</i>"),
+            ("나무를 베게 했다.", "나무를 베게 했다."),
+            ("진짜아 다행이다.", "진짜아 다행이다."),
+        ];
         var session = new SpellCheckSession(new PluginRequest
         {
-            Subtitle = new PluginSubtitle { Paragraphs = [new PluginParagraph { Text = "몇일이야?" }, new PluginParagraph { Text = "되요. 다 됬어." }] },
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = examples.Select(example => new PluginParagraph { Text = example.Original }).ToList(),
+            },
         });
-        var results = session.Check(default, dictionary: CorrectionDictionary.Defaults());
-        var suggestion = Assert.Single(results.Where(x => x.Source.ParagraphIndex == 0));
+        var results = session.Check(default, dictionary: CorrectionDictionary.Defaults())
+            .Where(suggestion => suggestion.Candidate.RuleId == "dictionary.replace").ToArray();
+        var suggestion = Assert.Single(results, item => item.Source.ParagraphIndex == 0);
         Assert.Equal("몇일", suggestion.Original);
         Assert.Equal("며칠", suggestion.Candidate.Replacement);
         var output = session.Apply(results).Subtitle!.Paragraphs!;
-        Assert.Equal("며칠이야?", output[0].Text);
-        Assert.Equal("돼요. 다 됐어.", output[1].Text);
+        Assert.Equal(examples.Select(example => example.Corrected), output.Select(paragraph => paragraph.Text));
     }
 
     [KiwiFact]

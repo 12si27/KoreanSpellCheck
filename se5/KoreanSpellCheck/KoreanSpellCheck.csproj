@@ -12,6 +12,7 @@
     <PackageReference Include="Projektanker.Icons.Avalonia.MaterialDesign" Version="9.6.2" />
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <None Update="kiwi-licenses/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
+    <EmbeddedResource Include="default-dictionary.json" LogicalName="KoreanSpellCheck.default-dictionary.json" />
     <InternalsVisibleTo Include="KoreanSpellCheck.Tests" />
   </ItemGroup>
 

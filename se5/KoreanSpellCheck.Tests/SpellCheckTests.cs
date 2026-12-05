@@ -7,6 +7,43 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Fact]
+    public void MigratesLegacyDictionaryAndKeepsDisabledEntriesAfterReload()
+    {
+        var defaults = CorrectionDictionary.Defaults()
+            .Where(entry => entry.Target is "몇일" or "되요" or "됬").ToList();
+        var edited = defaults.Single(entry => entry.Target == "되요") with { Reason = "사용자 설명" };
+        var unchanged = defaults.Single(entry => entry.Target == "몇일");
+        defaults.Add(new(DictionaryAction.Replace, "새 기본 항목", "새 표기"));
+        var legacy = System.Text.Json.JsonSerializer.SerializeToElement(new[] { unchanged, edited });
+        var migrated = CorrectionDictionary.ReadSettings(legacy, defaults);
+
+        Assert.Equal(edited, Assert.Single(migrated.Custom));
+        Assert.Contains(new DictionaryKey(DictionaryAction.Replace, "됬"), migrated.DisabledDefaults);
+        migrated.Custom[0] = edited with { Enabled = false };
+        var reloaded = CorrectionDictionary.ReadSettings(
+            System.Text.Json.JsonSerializer.SerializeToElement(migrated), defaults);
+        Assert.Equal(new[] { "몇일", "새 기본 항목" },
+            CorrectionDictionary.EnabledEntries(defaults, reloaded).Select(entry => entry.Target));
+    }
+
+    [Fact]
+    public void BundledDictionaryContainsValidUniqueEntries()
+    {
+        var entries = CorrectionDictionary.Defaults();
+        Assert.NotEmpty(entries);
+        Assert.Equal(entries.Count, entries.Select(entry => (entry.Action, entry.Target)).Distinct().Count());
+        Assert.All(entries, entry =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(entry.Target));
+            if (entry.Action == DictionaryAction.Replace)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(entry.Replacement));
+                Assert.NotEqual(entry.Target, entry.Replacement);
+            }
+        });
+    }
+
+    [Fact]
     public void DictionaryHonorsBoundariesExclusionsAndReplacementPriority()
     {
         var tokens = new[] { new Morpheme(2, 1, "이", "VCP", 0) };

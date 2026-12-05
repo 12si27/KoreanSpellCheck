@@ -10,15 +10,46 @@
         <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewHover}"/></Style>
         <Style Selector="Button.active /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewAccentSoft}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}"/></Style>
         <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewAccent}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}"/><Setter Property="Foreground" Value="{DynamicResource ReviewOnAccent}"/></Style>
+        <Style Selector="CheckBox.entry-toggle">
+            <Setter Property="MinWidth" Value="34"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent">
+                        <Border x:Name="Box" Width="17" Height="17" CornerRadius="4"
+                                BorderThickness="1" BorderBrush="{DynamicResource ReviewFieldBorder}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path x:Name="Mark" IsVisible="False" Data="M 0,4 L 4,8 L 11,0"
+                                  Stroke="{DynamicResource ReviewOnAccent}" StrokeThickness="1.6"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="CheckBox.entry-toggle:checked /template/ Border#Box">
+            <Setter Property="Background" Value="{DynamicResource ReviewAccent}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}"/>
+        </Style>
+        <Style Selector="CheckBox.entry-toggle:checked /template/ Path#Mark">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="CheckBox.entry-toggle:focus-visible /template/ Border#Box, CheckBox.entry-toggle:pointerover /template/ Border#Box">
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccentHover}"/>
+        </Style>
         <Style Selector="TextBox"><Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="9,6"/><Setter Property="CornerRadius" Value="5"/><Setter Property="Background" Value="{DynamicResource ReviewSurface}"/><Setter Property="BorderBrush" Value="{DynamicResource ReviewFieldBorder}"/><Setter Property="BorderThickness" Value="1"/></Style>
         <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewSelected}"/></Style>
         <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ReviewHover}"/></Style>
         <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,5"/></Style>
     </Window.Styles>
-    <Grid RowDefinitions="Auto,*,Auto" Margin="18,16,18,14">
+    <Grid>
+    <Grid x:Name="MainContent" RowDefinitions="Auto,*,Auto" Margin="18,16,18,14">
         <Grid ColumnDefinitions="*,Auto,Auto">
-            <StackPanel><TextBlock x:Name="Heading" FontSize="19" FontWeight="SemiBold"/><TextBlock x:Name="Description" FontSize="12" Foreground="{DynamicResource ReviewMuted}" Margin="0,3,0,0"/></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button x:Name="DefaultsTab" Click="OnDefaults"/>
+                <Button x:Name="CustomTab" Click="OnCustom"/>
+            </StackPanel>
             <Button Grid.Column="1" Margin="0,0,8,0" x:Name="NewButton" Click="OnNew"/><Button Grid.Column="2" x:Name="DeleteButton" Click="OnDelete"/>
         </Grid>
         <Grid Grid.Row="1" ColumnDefinitions="2*,3*" Margin="0,12">
@@ -28,6 +59,7 @@
             <Border Grid.Column="1" Margin="14,0,0,0" Background="{DynamicResource ReviewSurface}" BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="7" Padding="16">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="12">
+                        <StackPanel x:Name="Editor" Spacing="12">
                         <StackPanel><TextBlock x:Name="ActionLabel" Classes="label"/><StackPanel Orientation="Horizontal" Spacing="6"><Button x:Name="ExcludeButton" Click="OnExclude"/><Button x:Name="ReplaceButton" Click="OnReplace"/></StackPanel></StackPanel>
                         <StackPanel><TextBlock x:Name="TargetLabel" Classes="label"/><TextBox x:Name="Target"/></StackPanel>
                         <StackPanel x:Name="ReplacementFields" Spacing="12">
@@ -35,16 +67,31 @@
                             <StackPanel><TextBlock x:Name="KindLabel" Classes="label"/><WrapPanel><Button x:Name="SpellingButton" Margin="0,0,6,4" Click="OnSpelling"/><Button x:Name="SpacingButton" Margin="0,0,6,4" Click="OnSpacing"/><Button x:Name="OtherButton" Margin="0,0,6,4" Click="OnOther"/></WrapPanel></StackPanel>
                             <StackPanel><TextBlock x:Name="ReasonLabel" Classes="label"/><TextBox x:Name="Reason" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="65"/></StackPanel>
                         </StackPanel>
-                        <TextBlock x:Name="Error" Foreground="#D9534F" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <TextBlock x:Name="Error" Foreground="{DynamicResource ReviewMuted}" TextWrapping="Wrap"/>
                         <Button x:Name="SaveEntryButton" Classes="accent" HorizontalAlignment="Right" Click="OnSaveEntry"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
         </Grid>
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
-            <TextBlock x:Name="Hint" Foreground="{DynamicResource ReviewMuted}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Button x:Name="EnableAllButton" HorizontalAlignment="Left" Click="OnEnableAll"/>
             <Button Grid.Column="1" Margin="0,0,8,0" x:Name="CancelButton" Click="OnCancel"/>
             <Button Grid.Column="2" x:Name="DoneButton" Classes="accent" Click="OnDone"/>
         </Grid>
+    </Grid>
+    <Border x:Name="DiscardPrompt" IsVisible="False" Background="#99000000">
+        <Border Background="{DynamicResource ReviewSurface}" BorderBrush="{DynamicResource ReviewBorder}"
+                BorderThickness="1" CornerRadius="8" Padding="24" Width="420"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="14">
+                <TextBlock x:Name="DiscardMessage" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button x:Name="KeepEditingButton" Click="OnKeepEditing"/>
+                    <Button x:Name="DiscardButton" Click="OnDiscard"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
     </Grid>
 </Window>

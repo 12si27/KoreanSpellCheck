@@ -154,6 +154,15 @@ internal sealed class SpellCheckSession
         if (ambiguousBoundaries.Count > 0)
         {
             var alternatives = kiwi.AnalyzeAlternatives(text, 10);
+            // A top-N search can rank an intact morpheme above the split found
+            // by the single-best search. Preserve it if it needs no typo edit.
+            var intactBoundaries = ambiguousBoundaries.Where(boundary =>
+                alternatives.TakeWhile(alternative => alternative.Score >= alternatives[0].Score)
+                    .Any(alternative => HasIntactMorpheme(alternative, boundary))).ToHashSet();
+            filtered.RemoveAll(candidate => candidate.Kind == IssueKind.Spacing &&
+                candidate.Range.Length == 0 && intactBoundaries.Contains(candidate.Range.Start));
+            ambiguousBoundaries.ExceptWith(intactBoundaries);
+
             ambiguousBoundaries.RemoveWhere(boundary =>
             {
                 var right = tokens.FirstOrDefault(token => token.Start == boundary && token.Tag == "NNB");
@@ -186,6 +195,10 @@ internal sealed class SpellCheckSession
         // Keep the candidates before dictionary conflicts are resolved so a later toggle can restore them.
         return new(analysis, tokens, filtered, ambiguousBoundaries);
     }
+
+    private static bool HasIntactMorpheme(AnalysisResult alternative, int boundary) =>
+        alternative.Tokens.Any(token => token.Start < boundary && boundary < token.End &&
+            token.TypoCost == 0 && token.Tag is not ("EC" or "EF"));
 
     private static void AddSuggestions(AnalyzedText analysis, List<Suggestion> suggestions,
         bool excludeAmbiguous, IReadOnlyList<DictionaryEntry>? dictionary)

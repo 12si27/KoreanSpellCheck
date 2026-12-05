@@ -172,6 +172,31 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
+    public void PreservesIntactMorphemesWhileCorrectingVerbSpacing()
+    {
+        string[] originals =
+        [
+            "미지의 땅을 빠져나오자,",
+            "미지의 땅을 빠져나오자,\n우리가 찾던 것이 보였어.",
+            "밥을 먹고갔다.",
+            "문을 열고나갔다.",
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = originals.Select(text => new PluginParagraph { Text = text }).ToList(),
+            },
+        });
+
+        var suggestions = session.Check(default, excludeAmbiguous: false);
+        var output = session.Apply(suggestions).Subtitle!.Paragraphs!;
+        Assert.Equal(
+            [originals[0], originals[1], "밥을 먹고 갔다.", "문을 열고 나갔다."],
+            output.Select(paragraph => paragraph.Text));
+    }
+
+    [KiwiFact]
     public void KeepsAmbiguousEndingsAcrossSubtitleLines()
     {
         string[] originals =

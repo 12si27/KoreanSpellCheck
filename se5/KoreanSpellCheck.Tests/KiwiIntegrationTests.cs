@@ -495,6 +495,40 @@ public sealed class KiwiIntegrationTests
             response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
     }
 
+    [KiwiFact]
+    public void RegressionsFromIndependentSubtitleSample()
+    {
+        // Keep the surrounding language: Kiwi's best analysis can change
+        // when the ambiguous expression is tested in isolation.
+        (string Original, string ExpectedFragment)[] cases =
+        [
+            ("악취낭 앞에선 말이다", "앞에선 말이다"),
+            ("이걸로 미스터 M은 아무도 모르게 각각의 포드의\n부품들을 파악할 수 있었던거야", "이걸로"),
+            ("저 밖에서 그토록 찾던걸 찾앗을런지", "찾았"),
+            ("둘이 탈거야 안탈거야?", "탈 거야 안 탈 거야?"),
+            ("통합 포드가 모든 에너지를 흡수하는걸\n막는 방법은 연결을 끊는 것 뿐이야",
+                "흡수하는 걸\n막는"),
+            ("미스터 M이 지금 그거 분해해본다고 가는 길이야!", "분해해 본다고"),
+            ("<sub>♪ Even when they're stuck inside their tents ♪</sub>\n<i>설령 좁은 곳에 갇혀지내는 신세일지라도",
+                "갇혀 지내는"),
+            ("아, 그건 걱장마\n알아서 할테니까", "걱정 마"),
+            ("- 그 토치 좀 달라니까\n- 싫어! 내꺼야!", "내 거야"),
+            ("분명 어딘가 하자가 있을거에요, 맞죠?", "있을 거예요"),
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = cases.Select(item => new PluginParagraph { Text = item.Original }).ToList(),
+            },
+        });
+
+        var suggestions = session.Check(default, dictionary: CorrectionDictionary.Defaults());
+        var output = session.Apply(suggestions).Subtitle!.Paragraphs!;
+        for (var index = 0; index < cases.Length; index++)
+            Assert.Contains(cases[index].ExpectedFragment, output[index].Text);
+    }
+
     private sealed class KiwiFactAttribute : FactAttribute
     {
         public KiwiFactAttribute()

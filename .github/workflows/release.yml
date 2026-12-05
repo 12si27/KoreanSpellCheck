@@ -1,0 +1,172 @@
+name: Release Korean Spell Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Plugin version (e.g. 0.1.0)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as a prerelease"
+        type: boolean
+        default: false
+
+concurrency:
+  group: korean-spell-check-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Validate release version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="$VERSION"
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Release version must be major.minor.patch."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.rid }})
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            runner: ubuntu-latest
+            os: linux
+            exe: KoreanSpellCheck
+          - rid: win-x64
+            runner: ubuntu-latest
+            os: windows
+            exe: KoreanSpellCheck.exe
+          - rid: osx-arm64
+            runner: macos-15
+            os: macos
+            exe: KoreanSpellCheck
+          - rid: osx-x64
+            runner: macos-15-intel
+            os: macos
+            exe: KoreanSpellCheck
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish self-contained (${{ matrix.rid }})
+        env:
+          BUILD_RID: ${{ matrix.rid }}
+          RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          manifest=se5/KoreanSpellCheck/plugin.json
+          jq --arg version "$RELEASE_VERSION" '.version = $version' "$manifest" > "$manifest.tmp"
+          mv "$manifest.tmp" "$manifest"
+          dotnet publish se5/KoreanSpellCheck/KoreanSpellCheck.csproj \
+            -c Release \
+            -r "$BUILD_RID" \
+            --self-contained true \
+            -p:DebugType=None \
+            -p:DebugSymbols=false \
+            -o "$RUNNER_TEMP/staging/KoreanSpellCheck"
+
+      - name: Check macOS executable starts
+        if: matrix.os == 'macos'
+        run: |
+          status=0
+          output=$("$RUNNER_TEMP/staging/KoreanSpellCheck/KoreanSpellCheck" 2>&1) || status=$?
+          printf '%s\n' "$output"
+          test "$status" -eq 1
+          grep -Fxq 'Usage: KoreanSpellCheck <requestFilePath>' <<< "$output"
+
+      - name: Validate manifest and package zip
+        env:
+          BUILD_RID: ${{ matrix.rid }}
+          BUILD_OS: ${{ matrix.os }}
+          BUILD_EXE: ${{ matrix.exe }}
+        run: |
+          cd "$RUNNER_TEMP/staging"
+          test -f "KoreanSpellCheck/$BUILD_EXE"
+          test -f KoreanSpellCheck/kiwi-licenses/LICENSE
+          test -f KoreanSpellCheck/kiwi-licenses/NOTICE
+          test -z "$(find KoreanSpellCheck -maxdepth 1 -type d -name 'kiwi-[0-9]*' -print -quit)"
+          jq -e --arg os "$BUILD_OS" --arg exe "$BUILD_EXE" \
+            '.executables == {($os): $exe} and (has("runtime") or has("entry") | not)' \
+            KoreanSpellCheck/plugin.json
+          zip -qr "$GITHUB_WORKSPACE/KoreanSpellCheck-$BUILD_RID.zip" KoreanSpellCheck
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: KoreanSpellCheck-${{ matrix.rid }}
+          path: KoreanSpellCheck-${{ matrix.rid }}.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish GitHub Release
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all zips
+        uses: actions/download-artifact@v7
+        with:
+          path: dist
+          pattern: KoreanSpellCheck-*
+          merge-multiple: true
+
+      - name: Create release and upload zips
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+          RELEASE_REF: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          existing_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" \
+            --jq ".[] | select(.ref == \"refs/tags/$RELEASE_TAG\") | .ref")
+          if [[ -n "$existing_tag" ]]; then
+            echo "::error::Tag $RELEASE_TAG already exists. Choose a new version."
+            exit 1
+          fi
+          files=()
+          for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
+            file="dist/KoreanSpellCheck-$rid.zip"
+            test -s "$file"
+            files+=("$file")
+          done
+          flags=()
+          if [[ "$PRERELEASE" == true ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" "${files[@]}" "${flags[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_REF" \
+            --title "KoreanSpellCheck v$RELEASE_VERSION" \
+            --notes "Self-contained Korean Spell Check plugin builds for Windows x64, Linux x64, Intel Mac and Apple Silicon. Kiwi and its model are downloaded from the official release on first use."

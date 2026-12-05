@@ -24,6 +24,16 @@ internal static partial class KiwiCandidates
                 token.Tag is "EC" or "EF"));
     }
 
+    internal static bool ShouldKeepReportedEnding(string text, IReadOnlyList<Morpheme> tokens, int boundary)
+    {
+        if (boundary < 2 || boundary >= text.Length || !text.AsSpan(boundary - 2, 3).SequenceEqual("다는데"))
+            return false;
+
+        var noun = tokens.FirstOrDefault(token => token.Start == boundary && token is { Form: "데", Tag: "NNB" });
+        return noun is not null && !tokens.Any(token => token.Start == noun.End &&
+            token.Tag is "JKS" or "JKO" or "JKB" or "JKG" or "VCP");
+    }
+
     internal static IEnumerable<Candidate> Typos(string text, IReadOnlyList<Morpheme> tokens)
     {
         foreach (var token in tokens)

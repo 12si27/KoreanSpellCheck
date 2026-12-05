@@ -17,10 +17,13 @@ internal sealed partial class AnalysisText
 {
     private readonly List<SourceRun> _runs;
 
-    private AnalysisText(string text, List<SourceRun> runs)
+    private readonly List<int> _lineBreaks;
+
+    private AnalysisText(string text, List<SourceRun> runs, List<int> lineBreaks)
     {
         Text = text;
         _runs = runs;
+        _lineBreaks = lineBreaks;
     }
 
     internal string Text { get; }
@@ -45,6 +48,29 @@ internal sealed partial class AnalysisText
         return null;
     }
 
+    internal TextRange? LineBeforeBreak(int position)
+    {
+        var start = 0;
+        foreach (var lineBreak in _lineBreaks)
+        {
+            if (lineBreak < position)
+            {
+                start = lineBreak + 1;
+                continue;
+            }
+
+            for (var i = position; i < lineBreak; i++)
+            {
+                if (!char.IsWhiteSpace(Text[i]) && !char.IsPunctuation(Text[i]))
+                    return null;
+            }
+
+            return new TextRange(start, lineBreak - start);
+        }
+
+        return null;
+    }
+
     internal static IEnumerable<AnalysisText> FromCue(int index, string original)
     {
         if (original.Contains('\0'))
@@ -54,6 +80,7 @@ internal sealed partial class AnalysisText
 
         var text = new StringBuilder();
         var runs = new List<SourceRun>();
+        var lineBreaks = new List<int>();
         var sourceStart = 0;
         var formatCodes = FormatCode().Matches(original);
         foreach (Match match in formatCodes)
@@ -73,14 +100,16 @@ internal sealed partial class AnalysisText
             {
                 if (runs.Count > 0)
                 {
-                    yield return new AnalysisText(text.ToString(), runs);
+                    yield return new AnalysisText(text.ToString(), runs, lineBreaks);
                 }
 
                 text.Clear();
                 runs = new List<SourceRun>();
+                lineBreaks = new List<int>();
             }
             else if (match.Groups["gap"].Success)
             {
+                if (match.Groups["lineBreak"].Success) lineBreaks.Add(text.Length);
                 text.Append(' ');
             }
         }
@@ -88,7 +117,7 @@ internal sealed partial class AnalysisText
         AppendVisible(sourceStart, original.Length);
         if (runs.Count > 0)
         {
-            yield return new AnalysisText(text.ToString(), runs);
+            yield return new AnalysisText(text.ToString(), runs, lineBreaks);
         }
 
         void AppendVisible(int start, int end)
@@ -104,7 +133,7 @@ internal sealed partial class AnalysisText
     [GeneratedRegex("""
         (?<blank> (?>\r\n|[\r\n]|\\[Nn]|<br\s*/?\s*>) [\t ]* (?:\r\n|[\r\n]|\\[Nn]|<br\s*/?\s*>) )
         | (?<speaker> (?:\r\n|[\r\n]|\\[Nn]|<br\s*/?\s*>) (?= [\t ]* (?: [-–—][\t ] | [\p{L}\p{N}_]{1,24}:[\t ] ) ) )
-        | (?<gap> \r\n | [\r\n] | \\[Nnh] | <br\s*/?\s*> | &(?:\#[0-9]+|\#x[0-9a-f]+|[a-z]+); )
+        | (?<gap> (?<lineBreak> \r\n | [\r\n] | \\[Nn] | <br\s*/?\s*> ) | \\h | &(?:\#[0-9]+|\#x[0-9a-f]+|[a-z]+); )
         | (?<override> \{[^{}\r\n]*\} )
         | <(?: [^<>"'\r\n] | "[^"\r\n]*" | '[^'\r\n]*' )+>
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

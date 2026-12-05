@@ -146,6 +146,32 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
+    public void PreservesReportedEndingsEvenWhenShowingAmbiguousSuggestions()
+    {
+        (string Original, string Expected)[] examples =
+        [
+            ("크리스탈 실험실에서 사고가 있었다는데", "크리스탈 실험실에서 사고가 있었다는데"),
+            ("크리스탈 실험실에서 사고가 있었다는데 말이야", "크리스탈 실험실에서 사고가 있었다는데 말이야"),
+            ("크리스탈 실험실에서 사고가 있었다는데 다음엔 조심해", "크리스탈 실험실에서 사고가 있었다는데 다음엔 조심해"),
+            ("크리스탈 실험실에서 사고가 있었다는데\n새 프로트타입이 터졌다는구나, 또다시",
+                "크리스탈 실험실에서 사고가 있었다는데\n새 프로토타입이 터졌다는구나, 또다시"),
+            ("사고가 있었다는데에서 만났어.", "사고가 있었다는 데에서 만났어."),
+            ("사고가 있었다는데가 어디야?", "사고가 있었다는 데가 어디야?"),
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = examples.Select(example => new PluginParagraph { Text = example.Original }).ToList(),
+            },
+        });
+
+        var suggestions = session.Check(default, excludeAmbiguous: false);
+        var output = session.Apply(suggestions).Subtitle!.Paragraphs!;
+        Assert.Equal(examples.Select(example => example.Expected), output.Select(paragraph => paragraph.Text));
+    }
+
+    [KiwiFact]
     public void KeepsAmbiguousEndingsAcrossSubtitleLines()
     {
         string[] originals =

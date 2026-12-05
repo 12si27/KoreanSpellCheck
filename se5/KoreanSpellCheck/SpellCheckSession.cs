@@ -166,6 +166,23 @@ internal sealed class SpellCheckSession
             });
         }
 
+        filtered.RemoveAll(candidate =>
+        {
+            var boundary = candidate.Range.Start;
+            if (candidate.Kind != IssueKind.Spacing || candidate.Range.Length != 0 ||
+                !KiwiCandidates.ShouldKeepReportedEnding(text, tokens, boundary))
+                return false;
+
+            if (ambiguousBoundaries.Contains(boundary)) return true;
+
+            // The next physical line can bias the whole cue toward a dependent noun.
+            // Keep the original when analysis of the line alone finds a joined ending.
+            if (analysis.LineBeforeBreak(boundary + 1) is not { } line) return false;
+            var relativeBoundary = boundary - line.Start;
+            return kiwi.Analyze(text.Substring(line.Start, line.Length)).Any(token =>
+                token.Start < relativeBoundary && token.End > relativeBoundary && token.Tag is "EC" or "EF");
+        });
+
         // Keep the candidates before dictionary conflicts are resolved so a later toggle can restore them.
         return new(analysis, tokens, filtered, ambiguousBoundaries);
     }

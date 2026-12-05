@@ -9,11 +9,12 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Projektanker.Icons.Avalonia;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using SubtitleEdit.Plugins.Shared;
+using Icon = Projektanker.Icons.Avalonia.Icon;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
@@ -328,6 +329,39 @@ public partial class PreviewWindow : Window
         KeepEditingButton.Focus();
     }
 
+    private Task AddDictionaryExclusion(string target)
+    {
+        async Task SaveExclusion()
+        {
+            try
+            {
+                var defaults = CorrectionDictionary.Defaults();
+                var settings = CorrectionDictionary.LoadSettings(defaults);
+                var entry = new DictionaryEntry(DictionaryAction.Exclude, target);
+                var index = settings.Custom.FindIndex(item => item.Key == entry.Key);
+                if (index < 0)
+                    settings.Custom.Add(entry);
+                else if (!settings.Custom[index].Enabled)
+                    settings.Custom[index] = settings.Custom[index] with { Enabled = true };
+                else
+                    return;
+
+                CorrectionDictionary.Save(settings);
+                if (_preferences.ApplyDictionary)
+                {
+                    _modified = false;
+                    await RunCheckAsync();
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
+            {
+                ShowCheckError(exception);
+            }
+        }
+
+        return _preferences.ApplyDictionary ? RunDictionaryAction(SaveExclusion) : SaveExclusion();
+    }
+
     private void ShowSuggestions()
     {
         if (_allRows is null || _unambiguousRows is null || _session is null) return;
@@ -513,13 +547,15 @@ public partial class PreviewWindow : Window
             if (text != row.EditorText) { _modified = true; }
             row.SetEditedText(text);
         };
-        afterCell.DoubleTapped += (_, _) =>
+        afterCell.DoubleTapped += (_, _) => BeginEdit();
+
+        void BeginEdit()
         {
             afterCell.IsVisible = false;
             afterEditArea.IsVisible = true;
             afterEditor.Focus();
             afterEditor.CaretIndex = afterEditor.Text?.Length ?? 0;
-        };
+        }
         afterEditor.KeyDown += (_, args) =>
         {
             if (args.Key == Key.Enter)
@@ -559,11 +595,26 @@ public partial class PreviewWindow : Window
                 UpdateReasons();
         }
 
+        var menu = new ContextMenu { Theme = (ControlTheme?)Resources["ReviewContextMenuTheme"] };
+        var editItem = CreateReviewMenuItem("mdi-pencil-outline", _strings.EditSuggestedText);
+        editItem.Click += (_, _) => Dispatcher.UIThread.Post(BeginEdit);
+        menu.Items.Add(editItem);
+        foreach (var target in row.Suggestions.Select(suggestion => suggestion.ExclusionTarget).OfType<string>().Distinct())
+        {
+            var excludeItem = CreateReviewMenuItem("mdi-book-plus-outline",
+                _strings.Format(_strings.AddDictionaryExclusionFormat, target));
+            excludeItem.Click += async (_, _) => await AddDictionaryExclusion(target);
+            menu.Items.Add(excludeItem);
+        }
+        menu.Opening += (_, _) => Results.SelectedItem = row;
+
         return new Border
         {
+            Background = Brushes.Transparent,
             BorderBrush = (IBrush)Resources["ReviewBorder"]!,
             BorderThickness = new Thickness(0, 0, 0, 1),
             Child = grid,
+            ContextMenu = menu,
         };
 
         void AddCell(TextBlock cell, int column)
@@ -574,6 +625,20 @@ public partial class PreviewWindow : Window
             Grid.SetColumn(cell, column);
             grid.Children.Add(cell);
         }
+    }
+
+    private MenuItem CreateReviewMenuItem(string icon, string label)
+    {
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        header.Children.Add(new Icon { Value = icon, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(new TextBlock
+        {
+            Text = label, FontSize = 13, MaxWidth = 315, TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        var item = new MenuItem { Header = header, Theme = (ControlTheme?)Resources["ReviewContextItemTheme"] };
+        AutomationProperties.SetName(item, label);
+        return item;
     }
 
     private void UpdateReasons()

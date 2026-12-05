@@ -12,6 +12,8 @@ internal sealed class UiStrings
         LanguageWarningMessage = "검사할 자막에서 한글을 찾지 못했습니다. 계속할까요?",
         Continue = "계속",
         EditHint = "제안 텍스트를 더블 클릭하여 직접 수정할 수 있습니다.",
+        EditSuggestedText = "제안 텍스트 수정",
+        AddDictionaryExclusionFormat = "‘{0}’ 제외 사전에 추가",
         ExcludeAmbiguous = "모호한 교정 제외",
         CreditPluginBy = "Plugin by 12시27분 (",
         SelectAll = "모든 수정 제안 선택",
@@ -60,6 +62,8 @@ internal sealed class UiStrings
         LanguageWarningMessage = "No Hangul was found in the subtitles to check. Continue?",
         Continue = "Continue",
         EditHint = "Double-click suggestion text to edit it.",
+        EditSuggestedText = "Edit suggested text",
+        AddDictionaryExclusionFormat = "Add ‘{0}’ to dictionary exclusions",
         ExcludeAmbiguous = "Exclude ambiguous suggestions",
         CreditPluginBy = "Plugin by 12si27 (",
         SelectAll = "Select all suggestions",
@@ -106,6 +110,8 @@ internal sealed class UiStrings
     public required string LanguageWarningMessage { get; init; }
     public required string Continue { get; init; }
     public required string EditHint { get; init; }
+    public required string EditSuggestedText { get; init; }
+    public required string AddDictionaryExclusionFormat { get; init; }
     public required string ExcludeAmbiguous { get; init; }
     public required string CreditPluginBy { get; init; }
     public required string SelectAll { get; init; }

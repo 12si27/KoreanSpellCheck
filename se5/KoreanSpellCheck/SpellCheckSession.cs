@@ -2,7 +2,8 @@ using SubtitleEdit.Plugins.Shared;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
-internal sealed record Suggestion(Candidate Candidate, SourceRange Source, string Original, bool Ambiguous = false);
+internal sealed record Suggestion(Candidate Candidate, SourceRange Source, string Original,
+    bool Ambiguous = false, string? ExclusionTarget = null);
 
 internal sealed class SpellCheckSession
 {
@@ -228,10 +229,23 @@ internal sealed class SpellCheckSession
                 continue;
             }
 
-            accepted.Add(new Suggestion(candidate, source, text.Substring(candidate.Range.Start, candidate.Range.Length), ambiguous));
+            accepted.Add(new Suggestion(candidate, source, text.Substring(candidate.Range.Start, candidate.Range.Length),
+                ambiguous, GetExclusionTarget(text, candidate.Range)));
         }
 
         suggestions.AddRange(accepted.OrderBy(suggestion => suggestion.Source.Range.Start));
+    }
+
+    private static string? GetExclusionTarget(string text, TextRange range)
+    {
+        // A space insertion has no original text of its own. Use the expression
+        // around the edit in normalized subtitle text, where markup is already removed.
+        var start = range.Start;
+        var end = range.End;
+        while (start > 0 && char.IsLetterOrDigit(text[start - 1])) start--;
+        while (end < text.Length && char.IsLetterOrDigit(text[end])) end++;
+        var target = text[start..end].Trim();
+        return target.Any(char.IsLetterOrDigit) ? target : null;
     }
 
     internal PluginResponse Apply(

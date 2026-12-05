@@ -209,7 +209,8 @@ internal static partial class KiwiCandidates
         if (left is null || right is null) return false;
 
         if (left.Tag == "ETM" && right.Tag == "NNB" &&
-            (right.Form is "거" or "것" or "걸" or "게") && (text[boundary] is '걸' or '게'))
+            (right.Form is "거" or "것" or "걸" or "게") &&
+            (text[boundary] == '걸' || (text[boundary] == '게' && (left.Form is "ᆯ" or "ㄹ" or "을"))))
         {
             var end = boundary + 1;
             if (end < text.Length && text[end] == '요') end++;

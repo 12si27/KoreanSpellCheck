@@ -29,6 +29,8 @@ public partial class PreviewWindow : Window
     private List<SuggestionRow>? _unambiguousRows;
     private readonly CheckPreferences _preferences;
     private bool _closed;
+    private bool _modified;
+    private bool _allowClose;
     private WindowPlacement? _normalPlacement;
     private string _sortColumn = "number";
     private bool _sortDescending;
@@ -69,6 +71,9 @@ public partial class PreviewWindow : Window
         UpdateSortHeadings();
         EditHint.Text = _strings.EditHint;
         CancelButton.Content = _strings.Cancel;
+        DiscardPromptMessage.Text = _strings.DiscardChangesPrompt;
+        KeepEditingButton.Content = _strings.ContinueEditing;
+        DiscardButton.Content = _strings.Close;
         Apply.Content = _strings.ApplySelected;
         EmptyTitle.Text = _strings.NoSuggestionsTitle;
         EmptyDescription.Text = _strings.NoSuggestionsDescription;
@@ -191,14 +196,14 @@ public partial class PreviewWindow : Window
             _allRows = suggestions.GroupBy(item => item.Source.ParagraphIndex)
                 .Select(group => new SuggestionRow(group.Key, paragraphs[group.Key].Text,
                     group.OrderBy(item => item.Source.Range.Start).ToArray(), _request.Subtitle.Format,
-                    _strings, UpdateSelection))
+                    _strings, OnRowSelectionChanged))
                 .ToList();
             _unambiguousRows = _allRows.Select(row =>
                 {
                     var safe = row.Suggestions.Where(item => !item.Ambiguous).ToArray();
                     return safe.Length == row.Suggestions.Count ? row : safe.Length == 0 ? null :
                         new SuggestionRow(row.ParagraphIndex, paragraphs[row.ParagraphIndex].Text, safe,
-                            _request.Subtitle.Format, _strings, UpdateSelection);
+                            _request.Subtitle.Format, _strings, OnRowSelectionChanged);
                 }).OfType<SuggestionRow>().ToList();
             LoadingState.IsVisible = false;
             ExcludeAmbiguous.IsEnabled = true;
@@ -265,6 +270,38 @@ public partial class PreviewWindow : Window
         _checkCancellation?.Cancel();
         _normalPlacement?.Save();
         base.OnClosed(e);
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (!_allowClose && _modified)
+        {
+            e.Cancel = true;
+            MainContent.IsEnabled = false;
+            CancelButton.IsCancel = false;
+            Apply.IsDefault = false;
+            DiscardPrompt.IsVisible = true;
+            KeepEditingButton.IsCancel = true;
+            KeepEditingButton.IsDefault = true;
+            KeepEditingButton.Focus();
+        }
+        base.OnClosing(e);
+    }
+
+    private void OnKeepEditing(object? sender, RoutedEventArgs e)
+    {
+        KeepEditingButton.IsCancel = false;
+        KeepEditingButton.IsDefault = false;
+        DiscardPrompt.IsVisible = false;
+        MainContent.IsEnabled = true;
+        CancelButton.IsCancel = true;
+        Apply.IsDefault = true;
+    }
+
+    private void OnDiscard(object? sender, RoutedEventArgs e)
+    {
+        _allowClose = true;
+        Close();
     }
 
     private void RememberNormalPlacement()
@@ -357,7 +394,12 @@ public partial class PreviewWindow : Window
         };
         AutomationProperties.SetName(afterEditor, _strings.Format(_strings.EditRowAutomationFormat, row.Cue));
         AutomationProperties.SetName(commitEdit, _strings.Format(_strings.CommitRowAutomationFormat, row.Cue));
-        afterEditor.TextChanged += (_, _) => row.SetEditedText(afterEditor.Text ?? string.Empty);
+        afterEditor.TextChanged += (_, _) =>
+        {
+            var text = afterEditor.Text ?? string.Empty;
+            if (text != row.EditorText) _modified = true;
+            row.SetEditedText(text);
+        };
         afterPreview.DoubleTapped += (_, _) =>
         {
             afterPreview.IsVisible = false;
@@ -522,6 +564,12 @@ public partial class PreviewWindow : Window
         SelectAll.IsChecked = count == 0 ? false : count == _rows.Count ? true : null;
     }
 
+    private void OnRowSelectionChanged()
+    {
+        _modified = true;
+        UpdateSelection();
+    }
+
     private void OnSortColumn(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string column })
@@ -604,6 +652,7 @@ public partial class PreviewWindow : Window
             PluginApp.Response = _session.Apply(
                 selectedRows.SelectMany(row => row.Suggestions),
                 editedParagraphs);
+            _allowClose = true;
             Close();
         }
     }

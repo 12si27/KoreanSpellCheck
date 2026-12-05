@@ -46,7 +46,6 @@ public partial class DictionaryWindow : Window
         DefaultsTab.Content = T("기본 사전", "Built-in");
         CustomTab.Content = T("사용자 지정", "Custom");
         SetIconButton(NewButton, "mdi-plus", T("새 항목", "New"));
-        SetIconButton(DeleteButton, "mdi-delete-outline", T("삭제", "Delete"));
         ActionLabel.Text = T("작업 유형", "Action"); ExcludeButton.Content = T("제외", "Exclude"); ReplaceButton.Content = T("대체", "Replace");
         TargetLabel.Text = T("대상 표현", "Expression"); ReplacementLabel.Text = T("대체 표현", "Replacement");
         KindLabel.Text = T("교정 유형", "Correction type"); SpellingButton.Content = strings.SpellingKind; SpacingButton.Content = strings.SpacingKind; OtherButton.Content = strings.OtherKind;
@@ -105,10 +104,26 @@ public partial class DictionaryWindow : Window
             FontSize = 12,
             Foreground = (IBrush?)Resources["ReviewMuted"],
         });
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
         Grid.SetColumn(panel, 1);
         row.Children.Add(check);
         row.Children.Add(panel);
+        if (!isDefault)
+        {
+            var delete = new Button
+            {
+                Content = new Icon { Value = "mdi-delete-outline", FontSize = 16 },
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 5, 0),
+            };
+            delete.Classes.Add("row-delete");
+            var deleteLabel = T($"{label} 삭제", $"Delete {label}");
+            AutomationProperties.SetName(delete, deleteLabel);
+            ToolTip.SetTip(delete, T("삭제", "Delete"));
+            delete.Click += (_, _) => DeleteEntry(entry);
+            Grid.SetColumn(delete, 2);
+            row.Children.Add(delete);
+        }
         return new Border { BorderBrush = (IBrush?)Resources["ReviewBorder"], BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
     }
 
@@ -139,8 +154,7 @@ public partial class DictionaryWindow : Window
     {
         DefaultsTab.Classes.Set("active", _showDefaults);
         CustomTab.Classes.Set("active", !_showDefaults);
-        NewButton.IsVisible = DeleteButton.IsVisible = !_showDefaults;
-        DeleteButton.IsEnabled = _editing >= 0;
+        NewButton.IsVisible = !_showDefaults;
         Editor.IsVisible = !_showDefaults || _editing >= 0;
         Editor.IsEnabled = !_showDefaults;
         SaveEntryButton.IsVisible = !_showDefaults;
@@ -186,12 +200,16 @@ public partial class DictionaryWindow : Window
         Target.Focus();
     }
 
-    private void OnDelete(object? s, RoutedEventArgs e)
+    private void DeleteEntry(DictionaryEntry entry)
     {
-        if (_editing < 0 || _showDefaults) return;
-        var index = _editing;
+        if (_showDefaults) return;
+        var index = _entries.FindIndex(item => item.Key == entry.Key);
+        if (index < 0) return;
+        var deletingEdited = index == _editing;
+        if (!deletingEdited && !StageEntry()) return;
         _entries.RemoveAt(index);
-        Refresh(Math.Min(index, _entries.Count - 1));
+        var selected = deletingEdited ? Math.Min(index, _entries.Count - 1) : _editing > index ? _editing - 1 : _editing;
+        Refresh(selected);
     }
 
     private int CheckedRules => _defaults.Count(entry => !_disabledDefaults.Contains(entry.Key)) +

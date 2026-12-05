@@ -328,14 +328,16 @@ internal static partial class KiwiCandidates
             suffix.StartsWith("다", StringComparison.Ordinal);
     }
 
-    // A line break inside an object + relative clause is layout, not a
-    // sentence boundary. Leave ordinary line-final -걸 and speaker changes
+    // A line break inside a noun phrase + relative clause is layout, not a
+    // sentence boundary. Leave ordinary line-final -걸/-게 and speaker changes
     // protected; the top-N ending check still applies independently.
     private static bool ContinuesWithRelativeClause(string text, IReadOnlyList<Morpheme> tokens,
         int boundary, int end)
     {
-        if (!tokens.Any(token => token.Start == boundary && token.End == end &&
-            token is { Tag: "JKO", Form: "ᆯ" or "ㄹ", TypoCost: 0 }))
+        var subject = text[boundary] == '게';
+        if (!tokens.Any(token => token.Start == boundary && token.End == end && token.TypoCost == 0 &&
+            (subject ? token is { Tag: "JKS", Form: "이" } :
+                token is { Tag: "JKO", Form: "ᆯ" or "ㄹ" })))
             return false;
 
         var next = end;
@@ -344,8 +346,12 @@ internal static partial class KiwiCandidates
 
         var predicate = tokens.FirstOrDefault(token => token.Start == next &&
             token.TypoCost == 0 && IsPredicate(token));
-        if (predicate is null) return false;
+        if (predicate is null || (subject && predicate.Form is not ("많" or "적" or "있" or "없")))
+            return false;
 
+        // For -게, limit the override to subject + quantity/existence
+        // predicates (경험할 게 많은, 볼 게 없는). Other line-final promises
+        // remain guarded even if the following line happens to be adnominal.
         return tokens.Any(ending => ending.Tag == "ETM" && ending.TypoCost == 0 &&
             ending.Start >= predicate.Start && ending.Start <= predicate.End &&
             tokens.Any(noun => noun.Start >= ending.End && noun.Tag is "NNG" or "NNB" &&
@@ -407,7 +413,7 @@ internal static partial class KiwiCandidates
             var end = boundary + 1;
             if (end < text.Length && text[end] == '요') end++;
             if (IsAtUtteranceEnd(analysis, end) &&
-                !(text[boundary] == '걸' && analysis.LineBeforeBreak(end) is not null &&
+                !(analysis.LineBeforeBreak(end) is not null &&
                     ContinuesWithRelativeClause(text, tokens, boundary, end)))
                 return true;
         }

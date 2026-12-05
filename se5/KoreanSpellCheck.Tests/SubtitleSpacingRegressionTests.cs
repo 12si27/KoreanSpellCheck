@@ -209,6 +209,33 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("경험할게\n많은 어린아이", "많", true, false)]
+    [InlineData("경험할게\n많은 어린아이", "많", false, true)]
+    [InlineData("경험할게.\n많은 어린아이", "많", true, true)]
+    [InlineData("경험할게\n- 많은 어린아이", "많", true, true)]
+    [InlineData("경험할게\n좋은 어린아이", "좋", true, true)]
+    public void AllowsGeSubjectContinuationOnlyWithNarrowEvidence(string text, string predicate,
+        bool subject, bool expected)
+    {
+        var analysis = AnalysisText.FromCue(0, text).First();
+        var next = analysis.Text.IndexOf(predicate, StringComparison.Ordinal);
+        var tokens = new List<Morpheme>
+        {
+            new(2, 1, "ᆯ", "ETM", 0), new(3, 1, "것", "NNB", 0),
+        };
+        if (subject) tokens.Add(new(3, 1, "이", "JKS", 0));
+        if (next >= 0)
+        {
+            tokens.Add(new(next, 1, predicate, "VA", 0));
+            tokens.Add(new(next + 1, 1, "은", "ETM", 0));
+            tokens.Add(new(next + 3, 4, "어린아이", "NNG", 0));
+        }
+        var candidate = new Candidate("kiwi.spacing", IssueKind.Spacing, new(3, 0), " ",
+            SuggestionReason.EndingNoun);
+        Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
+    [Theory]
     [InlineData("본모습을", "본", "MM", "모습", 2, true)]
     [InlineData("긴팔을", "ᆫ", "ETM", "팔", 1, true)]
     [InlineData("본책을", "ᆫ", "ETM", "책", 1, false)]

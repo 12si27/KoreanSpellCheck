@@ -573,6 +573,69 @@ public sealed class KiwiIntegrationTests
         Assert.Equal(cases.Select(item => item.Expected), output.Select(paragraph => paragraph.Text));
     }
 
+    [KiwiFact]
+    public void ReviewsUncertainWordsWithoutMaskingNearbyCorrections()
+    {
+        (string Original, string Expected)[] cases =
+        [
+            ("잠만, 잠만.", "잠만, 잠만."),
+            ("그뤠!", "그뤠!"),
+            ("안뇽~!", "안뇽~!"),
+            ("얌마!", "얌마!"),
+            ("<i>지노가 가는거야?</i>", "<i>지노가 가는 거야?</i>"),
+            ("웨스트 엔더슨 고등학교", "웨스트 엔더슨 고등학교"),
+            ("우린 수년에 걸쳐", "우린 수년에 걸쳐"),
+            ("키가 어딨는지 알고 있어요!", "키가 어딨는지 알고 있어요!"),
+            ("밥 먹은지 얼마 안 됐어.", "밥 먹은 지 얼마 안 됐어."),
+            ("만난지 3년 됐어.", "만난 지 3년 됐어."),
+            ("날아가는지 알아?", "날아가는지 알아?"),
+            ("전 과확 좋-<i>화산</i> 해요!", "전 과확 좋-<i>화산</i> 해요!"),
+            ("연필 로도 써.", "연필로도 써."),
+            ("<i>얌마!</i>\n- 학교 에서도 놀아.", "<i>얌마!</i>\n- 학교에서도 놀아."),
+            ("그떄 그시절", "그때 그 시절"),
+            ("오랫만이야.", "오랜만이야."),
+            ("엄뫄, 엄뫄!", "엄뫄, 엄뫄!"),
+            ("진쨔!", "진쨔!"),
+            ("잘 가, 마이클 젝슨!", "잘 가, 마이클 젝슨!"),
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = cases.Select(c => new PluginParagraph { Text = c.Original }).ToList(),
+            },
+        });
+
+        foreach (var dictionary in new[] { new List<DictionaryEntry>(), CorrectionDictionary.Defaults() })
+        {
+            var output = session.Apply(session.Check(default, dictionary: dictionary)).Subtitle!.Paragraphs!;
+            Assert.Equal(cases.Select(c => c.Expected), output.Select(p => p.Text));
+        }
+
+        var all = session.Check(default, excludeAmbiguous: false);
+        Assert.Contains(all, s => s.Original == "얌마" && s.Ambiguous);
+        Assert.Contains(all, s => s.Original == "엔더슨" && s.Ambiguous);
+        DictionaryEntry[] custom = [new(DictionaryAction.Replace, "얌마", "야")];
+        Assert.Contains(session.Check(default, dictionary: custom),
+            s => s.Original == "얌마" && s.Candidate.Replacement == "야" && !s.Ambiguous);
+    }
+
+    [KiwiFact]
+    public void KeepsANameCorrectionSupportedByAnotherCue()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = [new PluginParagraph { Text = "마이클 잭슨" },
+                    new PluginParagraph { Text = "잘 가, 마이클 젝슨!" }],
+            },
+            SelectedIndices = [1],
+        });
+
+        Assert.Contains(session.Check(default), s => s.Original == "젝슨" && s.Candidate.Replacement == "잭슨");
+    }
+
     private sealed class KiwiFactAttribute : FactAttribute
     {
         public KiwiFactAttribute()

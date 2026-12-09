@@ -32,6 +32,16 @@ public sealed class SubtitleSpacingRegressionTests
             [new("kiwi.spacing", IssueKind.Spacing, new(start + 1, 0), " ")]));
     }
 
+    [Theory]
+    [InlineData("동생 에게도", "도", "JX", true)]
+    [InlineData("동생 에게곧", "곧", "MAG", false)]
+    public void ChecksTheWholeDetachedParticle(string text, string tail, string tag, bool expected)
+    {
+        Morpheme[] tokens = [new(0, 2, "동생", "NNG", 0), new(3, 2, "에게", "JKB", 0), new(5, 1, tail, tag, 0)];
+        var candidates = KiwiCandidates.Filter(text, tokens, KiwiCandidates.Spacing(text, text.Replace(" ", "")));
+        Assert.Equal(expected, candidates.Any());
+    }
+
     [Fact]
     public void StillSeparatesExplicitCount()
     {

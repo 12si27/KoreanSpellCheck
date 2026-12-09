@@ -6,7 +6,8 @@ internal enum IssueKind { Spelling, Spacing, Other }
 internal enum SuggestionReason { Dictionary, Typo, Particle, SingleMorpheme, DeterminerNoun, NounDeterminer, EndingNoun, Adverb, Auxiliary, DependentNoun, WordBoundary }
 
 internal sealed record Candidate(string RuleId, IssueKind Kind, TextRange Range, string Replacement,
-    SuggestionReason Reason = SuggestionReason.Typo, string? Context = null, string? CustomReason = null);
+    SuggestionReason Reason = SuggestionReason.Typo, string? Context = null, string? CustomReason = null,
+    bool AmbiguousSpelling = false);
 
 internal static partial class KiwiCandidates
 {
@@ -446,6 +447,11 @@ internal static partial class KiwiCandidates
         var right = tokens.FirstOrDefault(token => token.Start == boundary && token.Length > 0);
         if (left is null || right is null) return false;
 
+        // Elapsed time takes a completed-action modifier (-은/-ㄴ 지).
+        // Present -는지 can remain an indirect question even with no EC alternative.
+        if (left is { Tag: "ETM", Form: "는" } && right is { Tag: "NNB", Form: "지" })
+            return true;
+
         // These joined forms can be pronouns (이걸로) or established compounds
         // (한마디). Do not force a determiner/noun split in normal mode.
         if (left is { Tag: "MM", Form: "이" or "그" or "저", TypoCost: 0 } &&
@@ -517,6 +523,20 @@ internal static partial class KiwiCandidates
             IsPredicate(right) && right.Form is not ("보이" or "지내");
     }
 
+    // Only join a detached particle if the remaining letters in its written
+    // word are attached particles too (에게도, 에서는).
+    private static bool HasParticleTail(string text, IReadOnlyList<Morpheme> tokens, Morpheme particle)
+    {
+        var end = particle.End;
+        while (end < text.Length && char.IsLetterOrDigit(text[end]))
+        {
+            var next = tokens.FirstOrDefault(t => t.Start == end && t.Length > 0 && t.Tag.StartsWith('J'));
+            if (next is null) return false;
+            end = next.End;
+        }
+        return true;
+    }
+
     private static bool IsReliableSpacing(string text, IReadOnlyList<Morpheme> tokens, Candidate candidate)
     {
         var gap = candidate.Range;
@@ -535,7 +555,8 @@ internal static partial class KiwiCandidates
         {
             return candidate.Replacement.Length == 0 &&
                 ((left is not null && right is not null &&
-                    right.Tag.StartsWith('J') && left.Tag is "NNG" or "NNP" or "NNB" or "NP" or "NR") ||
+                    right.Tag.StartsWith('J') && left.Tag is "NNG" or "NNP" or "NNB" or "NP" or "NR" &&
+                    HasParticleTail(text, tokens, right)) ||
                  IsNominalBunParticle(tokens, left, right) ||
                  tokens.Any(token => token.Start < gap.Start && token.End > gap.End && token.TypoCost == 0));
         }

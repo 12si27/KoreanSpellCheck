@@ -85,6 +85,12 @@ internal sealed class Kiwi : IDisposable
         }
     }
 
+    internal bool IsDictionaryNoun(string form)
+    {
+        var count = Native.kiwi_find_morphemes(_handle, form, "NNG", -1, out _, 1);
+        return count < 0 ? throw NativeError() : count > 0;
+    }
+
     internal string Space(string text)
     {
         var result = RequireHandle(Native.kiwi_space(_handle, text, 0));
@@ -195,6 +201,9 @@ internal sealed class Kiwi : IDisposable
     {
         public const string Library = "KoreanSpellCheck.Kiwi";
 
+        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int kiwi_find_morphemes(nint handle, [MarshalAs(UnmanagedType.LPUTF8Str)] string form,
+            [MarshalAs(UnmanagedType.LPStr)] string tag, int senseId, out uint morphId, int maxCount);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_version();
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_error();
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_init([MarshalAs(UnmanagedType.LPUTF8Str)] string modelPath, int threads, int options, int dialects);

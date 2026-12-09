@@ -144,6 +144,10 @@ internal sealed class SpellCheckSession
         var candidates = KiwiCandidates.Typos(text, tokens)
             .Where(candidate => basicTypos.Contains(candidate) ||
                 !protectedNames.Contains(text.Substring(candidate.Range.Start, candidate.Range.Length)))
+            .Select(candidate => candidate with
+            {
+                AmbiguousSpelling = IsAmbiguousSpelling(text, tokens, candidate, basicTypos, protectedNames),
+            })
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text))
                 .Union(KiwiCandidates.RequiredAuxiliarySpacing(tokens))
                 .Union(KiwiCandidates.RequiredDependentNounSpacing(tokens))
@@ -197,7 +201,15 @@ internal sealed class SpellCheckSession
                     alternatives.Skip(1).Any(alternative => alternatives[0].Score - alternative.Score <= 3.0f &&
                         HasIntactMorpheme(alternative, boundary)))
                     return false;
-                if (determiner) return true;
+                if (determiner)
+                {
+                    var noun = tokens.First(t => t.Start == boundary && t.Tag == "NNB");
+                    var modifier = tokens.Last(t => t.End == boundary && t.Tag == "MM");
+                    // A case-marked nominal can be one dictionary word even
+                    // when the surrounding sentence favors a determiner split.
+                    var caseMarked = tokens.Any(t => t.Start == noun.End && t.Tag.StartsWith("JK", StringComparison.Ordinal));
+                    return !(caseMarked && kiwi.IsDictionaryNoun(text[modifier.Start..noun.End]));
+                }
                 if (KiwiCandidates.IsRequiredGeoCopulaBoundary(text, tokens, boundary))
                     return true;
 
@@ -246,6 +258,25 @@ internal sealed class SpellCheckSession
         return new(analysis, tokens, filtered, ambiguousBoundaries, kiwiAnalysis);
     }
 
+    private static bool IsAmbiguousSpelling(string text, IReadOnlyList<Morpheme> tokens, Candidate candidate,
+        HashSet<Candidate> basicTypos, HashSet<string> protectedNames)
+    {
+        var range = candidate.Range;
+        var changed = tokens.FirstOrDefault(t => t.Start == range.Start && t.Length == range.Length && t.TypoCost > 0);
+        if (changed is null) return false;
+
+        // Even the basic transformer can substitute an unrelated proper name.
+        var original = text.Substring(range.Start, range.Length);
+        if (changed.Tag == "NNP")
+            return protectedNames.Contains(original) || !protectedNames.Contains(candidate.Replacement);
+
+        // Repeated exclamations provide no independent context for choosing
+        // a different word. Keep explicit basic-rule corrections available.
+        return changed.Tag is "NNG" or "IC" or "MAG" && !basicTypos.Contains(candidate) &&
+            !tokens.Any(t => t.Length > 0 && t.TypoCost == 0 && t.Form.Any(char.IsLetterOrDigit) &&
+                !text.AsSpan(t.Start, t.Length).SequenceEqual(original));
+    }
+
     private static bool HasIntactMorpheme(AnalysisResult alternative, int boundary) =>
         alternative.Tokens.Any(token => token.Start < boundary && boundary < token.End &&
             token.TypoCost == 0 && token.Tag is not ("EC" or "EF"));
@@ -260,7 +291,7 @@ internal sealed class SpellCheckSession
         var accepted = new List<Suggestion>();
         foreach (var candidate in candidates)
         {
-            var ambiguous = candidate.Kind == IssueKind.Spacing && candidate.Range.Length == 0 &&
+            var ambiguous = candidate.AmbiguousSpelling || candidate.Kind == IssueKind.Spacing && candidate.Range.Length == 0 &&
                 analysis.AmbiguousBoundaries.Contains(candidate.Range.Start);
             if (ambiguous && excludeAmbiguous) continue;
             if (analysis.Source.ToSource(candidate.Range) is not { } source ||

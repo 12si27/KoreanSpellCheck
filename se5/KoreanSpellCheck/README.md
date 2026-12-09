@@ -89,8 +89,8 @@ the `KoreanSpellCheck` folder into Subtitle Edit's `Plugins` directory. Enable
 - Requires Subtitle Edit 5.4.0 or later on Windows, Linux or macOS 14 or
   later (x64 or ARM64).
 - Each ZIP includes the .NET runtime, the Kiwi engine and its base model:
-  a 100 to 150 MB download and up to about 270 MB installed, depending on the
-  platform.
+  about a 140 to 170 MB download and 250 to 360 MB installed, depending on
+  the platform.
 
 ## Build
 

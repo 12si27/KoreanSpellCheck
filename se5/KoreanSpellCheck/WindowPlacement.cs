@@ -39,7 +39,10 @@ internal sealed record WindowPlacement(int X, int Y, double Width, double Height
         }
     }
 
-    internal WindowPlacement? Fit(IReadOnlyList<Screen> screens)
+    internal WindowPlacement? Fit(IReadOnlyList<Screen> screens) =>
+        Fit(screens.Select(s => new ScreenArea(s.WorkingArea, s.Scaling, s.IsPrimary)).ToList());
+
+    internal WindowPlacement? Fit(IReadOnlyList<ScreenArea> screens)
     {
         if (!double.IsFinite(Width) || !double.IsFinite(Height) || Width <= 0 || Height <= 0 || screens.Count == 0)
             return null;
@@ -61,6 +64,8 @@ internal sealed record WindowPlacement(int X, int Y, double Width, double Height
         return new WindowPlacement((int)x, (int)y, width, height);
     }
 }
+
+internal sealed record ScreenArea(PixelRect WorkingArea, double Scaling, bool IsPrimary);
 
 internal sealed class CheckPreferences
 {

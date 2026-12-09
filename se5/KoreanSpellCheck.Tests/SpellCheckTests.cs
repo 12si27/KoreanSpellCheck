@@ -207,7 +207,7 @@ public sealed class SpellCheckTests
     [Fact]
     public void WindowPlacementFitsCurrentScreenAndScaling()
     {
-        var screen = new Screen(2, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1040), true);
+        var screen = new ScreenArea(new PixelRect(0, 0, 1920, 1040), 2, true);
         var placement = new WindowPlacement(3000, 2000, 1500, 1000).Fit([screen]);
 
         Assert.NotNull(placement);

@@ -16,7 +16,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using SubtitleEdit.Plugins.Shared;
-using Icon = Projektanker.Icons.Avalonia.Icon;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
@@ -628,7 +627,7 @@ public partial class PreviewWindow : Window
     private MenuItem CreateReviewMenuItem(string icon, string label)
     {
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        header.Children.Add(new Icon { Value = icon, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(new MdiIcon { Value = icon, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
         header.Children.Add(new TextBlock
         {
             Text = label, FontSize = 13, MaxWidth = 315, TextTrimming = TextTrimming.CharacterEllipsis,
@@ -671,7 +670,7 @@ public partial class PreviewWindow : Window
     {
         var foreground = (IBrush)Resources[palette + "ChipForeground"]!;
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-        content.Children.Add(new Icon { Value = icon, FontSize = 13, Foreground = foreground, VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(new MdiIcon { Value = icon, FontSize = 13, Foreground = foreground, VerticalAlignment = VerticalAlignment.Center });
         content.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = foreground, VerticalAlignment = VerticalAlignment.Center });
         return new Border
         {
@@ -793,7 +792,7 @@ public partial class PreviewWindow : Window
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
         if (icon is not null && palette is not null)
         {
-            content.Children.Add(new Icon
+            content.Children.Add(new MdiIcon
             {
                 Value = icon, FontSize = 13, Foreground = (IBrush)Resources[palette + "ChipForeground"]!,
                 VerticalAlignment = VerticalAlignment.Center,

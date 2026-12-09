@@ -5,7 +5,9 @@ Shows spelling and spacing suggestions from [Kiwi](https://github.com/bab2min/Ki
 | Original | Suggestion |
 | --- | --- |
 | `그떄 그시절` | `그때 그 시절` |
-| `가는길이있습니다` | `가는 길이 있습니다` |
+| `사라지는꿈을꾸곤해` | `사라지는 꿈을 꾸곤 해` |
+
+![Korean Spell Check preview with spacing and spelling suggestions highlighted next to the original subtitles](docs/screenshot.png)
 
 ## Use
 

@@ -338,23 +338,7 @@ public partial class PreviewWindow : Window
 
     private async void OnManageDictionary(object? sender, RoutedEventArgs e)
     {
-        await RunDictionaryAction(async () =>
-        {
-            try
-            {
-                var defaults = CorrectionDictionary.Defaults();
-                var window = new DictionaryWindow(_strings, defaults, CorrectionDictionary.LoadSettings(defaults), this);
-                if (await window.ShowDialog<bool>(this) && _preferences.ApplyDictionary)
-                {
-                    _modified = false;
-                    await RunCheckAsync();
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
-            {
-                ShowCheckError(exception);
-            }
-        });
+        await RunDictionaryAction(() => OpenDictionary());
     }
 
     private async Task RunDictionaryAction(Func<Task> action)
@@ -377,35 +361,25 @@ public partial class PreviewWindow : Window
 
     private Task AddDictionaryExclusion(string target)
     {
-        async Task SaveExclusion()
-        {
-            try
-            {
-                var defaults = CorrectionDictionary.Defaults();
-                var settings = CorrectionDictionary.LoadSettings(defaults);
-                var entry = new DictionaryEntry(DictionaryAction.Exclude, target);
-                var index = settings.Custom.FindIndex(item => item.Key == entry.Key);
-                if (index < 0)
-                    settings.Custom.Add(entry);
-                else if (!settings.Custom[index].Enabled)
-                    settings.Custom[index] = settings.Custom[index] with { Enabled = true };
-                else
-                    return;
+        return _preferences.ApplyDictionary ? RunDictionaryAction(() => OpenDictionary(target)) : OpenDictionary(target);
+    }
 
-                CorrectionDictionary.Save(settings);
-                if (_preferences.ApplyDictionary)
-                {
-                    _modified = false;
-                    await RunCheckAsync();
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
+    private async Task OpenDictionary(string? exclusionTarget = null)
+    {
+        try
+        {
+            var defaults = CorrectionDictionary.Defaults();
+            var window = new DictionaryWindow(_strings, defaults, CorrectionDictionary.LoadSettings(defaults), this, exclusionTarget);
+            if (await window.ShowDialog<bool>(this) && _preferences.ApplyDictionary)
             {
-                ShowCheckError(exception);
+                _modified = false;
+                await RunCheckAsync();
             }
         }
-
-        return _preferences.ApplyDictionary ? RunDictionaryAction(SaveExclusion) : SaveExclusion();
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
+        {
+            ShowCheckError(exception);
+        }
     }
 
     private void ShowSuggestions()

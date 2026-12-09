@@ -27,7 +27,8 @@ public partial class DictionaryWindow : Window
     private bool Ko => _strings.IsKorean;
     private string T(string ko, string en) => Ko ? ko : en;
     public DictionaryWindow() : this(UiStrings.For("ko"), [], new([], []), null) { }
-    internal DictionaryWindow(UiStrings strings, IReadOnlyList<DictionaryEntry> defaults, DictionarySettings settings, PreviewWindow? owner)
+    internal DictionaryWindow(UiStrings strings, IReadOnlyList<DictionaryEntry> defaults, DictionarySettings settings, PreviewWindow? owner,
+        string? exclusionTarget = null)
     {
         _strings = strings;
         _defaults = defaults;
@@ -56,7 +57,21 @@ public partial class DictionaryWindow : Window
         KeepEditingButton.Content = strings.Cancel;
         DiscardButton.Content = T("저장 안 함", "Discard changes");
         Entries.ItemTemplate = new FuncDataTemplate<DictionaryEntry>((entry, _) => entry is null ? null : BuildEntry(entry));
-        Refresh(_defaults.Count > 0 ? 0 : -1);
+        if (exclusionTarget is null)
+            Refresh(_defaults.Count > 0 ? 0 : -1);
+        else
+        {
+            _showDefaults = false;
+            Refresh();
+            _action = DictionaryAction.Exclude;
+            Target.Text = exclusionTarget;
+            UpdateButtons();
+            Opened += (_, _) =>
+            {
+                Target.Focus();
+                Target.CaretIndex = Target.Text?.Length ?? 0;
+            };
+        }
     }
 
     private static void SetIconButton(Button button, string icon, string label)

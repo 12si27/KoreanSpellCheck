@@ -195,17 +195,7 @@ public partial class DictionaryWindow : Window
     private void OnSelect(object? sender, SelectionChangedEventArgs e)
     {
         if (_refreshing) return;
-        var selected = Entries.SelectedIndex;
-        var hadDraft = DraftChanged;
-        if (!StageEntry())
-        {
-            _refreshing = true;
-            Entries.SelectedIndex = _editing;
-            _refreshing = false;
-            return;
-        }
-        if (hadDraft) Refresh(selected);
-        else LoadEditor(selected);
+        LoadEditor(Entries.SelectedIndex);
     }
 
     private void OnDefaults(object? s, RoutedEventArgs e) => SwitchTab(true);
@@ -213,14 +203,13 @@ public partial class DictionaryWindow : Window
 
     private void SwitchTab(bool defaults)
     {
-        if (_showDefaults == defaults || !StageEntry()) return;
+        if (_showDefaults == defaults) return;
         _showDefaults = defaults;
         Refresh(VisibleEntries.Count > 0 ? 0 : -1);
     }
 
     private void OnNew(object? s, RoutedEventArgs e)
     {
-        if (!StageEntry()) return;
         Refresh();
         Target.Focus();
     }
@@ -231,7 +220,6 @@ public partial class DictionaryWindow : Window
         var index = _entries.FindIndex(item => item.Key == entry.Key);
         if (index < 0) return;
         var deletingEdited = index == _editing;
-        if (!deletingEdited && !StageEntry()) return;
         _entries.RemoveAt(index);
         var selected = deletingEdited ? Math.Min(index, _entries.Count - 1) : _editing > index ? _editing - 1 : _editing;
         Refresh(selected);

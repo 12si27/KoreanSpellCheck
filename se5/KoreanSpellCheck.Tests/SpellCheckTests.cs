@@ -149,6 +149,29 @@ public sealed class SpellCheckTests
     }
 
     [Fact]
+    public void ReviewStateSurvivesChangedOrRemovedSuggestions()
+    {
+        var state = new SuggestionRowState();
+        var strings = UiStrings.For("ko");
+        var suggestion = CreateSuggestion(0, new TextRange(0, 2), "그떄", "그때");
+        var original = new SuggestionRow(0, "그떄 왔어", [suggestion], "SubRip", strings, () => { }, state);
+        original.Checked = false;
+        original.SetEditedText("그때 직접 수정");
+
+        var rebuilt = new SuggestionRow(0, "그떄 왔어", [], "SubRip", strings, () => { }, state);
+        Assert.False(rebuilt.Checked);
+        Assert.Equal("그때 직접 수정", rebuilt.EditedText);
+        Assert.True(rebuilt.MatchesFilter("other"));
+
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle { Paragraphs = [new PluginParagraph { Text = "그떄 왔어" }] },
+        });
+        var result = session.Apply([], new Dictionary<int, string> { [0] = rebuilt.EditedText! });
+        Assert.Equal("그때 직접 수정", result.Subtitle!.Paragraphs![0].Text);
+    }
+
+    [Fact]
     public void WindowPlacementFitsCurrentScreenAndScaling()
     {
         var screen = new Screen(2, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1040), true);

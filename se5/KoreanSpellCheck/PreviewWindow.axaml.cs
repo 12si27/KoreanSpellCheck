@@ -31,6 +31,7 @@ public partial class PreviewWindow : Window
     private List<SuggestionRow> _rows = new();
     private List<SuggestionRow>? _allRows;
     private List<SuggestionRow>? _unambiguousRows;
+    private readonly Dictionary<int, SuggestionRowState> _rowStates = new();
     private readonly CheckPreferences _preferences;
     private bool _closed;
     private bool _modified;
@@ -40,7 +41,6 @@ public partial class PreviewWindow : Window
     private bool _sortDescending;
     private string _filter = "all";
     private bool _spacingFirst;
-    private Func<Task>? _pendingDictionaryAction;
 
     public PreviewWindow() : this(new PluginRequest()) { }
 
@@ -238,17 +238,25 @@ public partial class PreviewWindow : Window
             }
 
             var paragraphs = _request.Subtitle.Paragraphs!;
+            SuggestionRow CreateRow(int index, Suggestion[] items)
+            {
+                if (!_rowStates.TryGetValue(index, out var state))
+                    _rowStates[index] = state = new SuggestionRowState();
+                return new SuggestionRow(index, paragraphs[index].Text, items, _request.Subtitle.Format,
+                    _strings, OnRowSelectionChanged, state);
+            }
+
             _allRows = suggestions.GroupBy(item => item.Source.ParagraphIndex)
-                .Select(group => new SuggestionRow(group.Key, paragraphs[group.Key].Text,
-                    group.OrderBy(item => item.Source.Range.Start).ToArray(), _request.Subtitle.Format,
-                    _strings, OnRowSelectionChanged))
+                .Select(group => CreateRow(group.Key, group.OrderBy(item => item.Source.Range.Start).ToArray()))
                 .ToList();
+            var present = _allRows.Select(row => row.ParagraphIndex).ToHashSet();
+            foreach (var (index, state) in _rowStates.Where(item => item.Value.EditedText is not null && !present.Contains(item.Key)).ToArray())
+                _allRows.Add(CreateRow(index, []));
             _unambiguousRows = _allRows.Select(row =>
                 {
                     var safe = row.Suggestions.Where(item => !item.Ambiguous).ToArray();
-                    return safe.Length == row.Suggestions.Count ? row : safe.Length == 0 ? null :
-                        new SuggestionRow(row.ParagraphIndex, paragraphs[row.ParagraphIndex].Text, safe,
-                            _request.Subtitle.Format, _strings, OnRowSelectionChanged);
+                    return safe.Length == row.Suggestions.Count ? row : safe.Length == 0 && row.EditedText is null ? null :
+                        CreateRow(row.ParagraphIndex, safe);
                 }).OfType<SuggestionRow>().ToList();
             LoadingState.IsVisible = false;
             ExcludeAmbiguous.IsEnabled = true;
@@ -325,43 +333,19 @@ public partial class PreviewWindow : Window
     private async void OnApplyDictionary(object? sender, RoutedEventArgs e)
     {
         var enabled = ApplyDictionary.IsChecked == true;
-        ApplyDictionary.IsChecked = _preferences.ApplyDictionary;
-        await RunDictionaryAction(async () =>
-        {
-            _modified = false;
-            _preferences.ApplyDictionary = enabled;
-            ApplyDictionary.IsChecked = enabled;
-            _preferences.Save();
-            await RunCheckAsync();
-        });
+        _preferences.ApplyDictionary = enabled;
+        _preferences.Save();
+        await RunCheckAsync();
     }
 
     private async void OnManageDictionary(object? sender, RoutedEventArgs e)
     {
-        await RunDictionaryAction(() => OpenDictionary());
-    }
-
-    private async Task RunDictionaryAction(Func<Task> action)
-    {
-        if (!_modified) { await action(); return; }
-        _pendingDictionaryAction = action;
-        DiscardPromptMessage.Text = _strings.IsKorean
-            ? "교정 사전을 변경하면 선택과 직접 수정한 내용이 초기화됩니다. 계속할까요?"
-            : "Changing the dictionary resets selections and edits. Continue?";
-        KeepEditingButton.Content = _strings.Cancel;
-        DiscardButton.Content = _strings.Continue;
-        MainContent.IsEnabled = false;
-        CancelButton.IsCancel = false;
-        Apply.IsDefault = false;
-        DiscardPrompt.IsVisible = true;
-        KeepEditingButton.IsCancel = true;
-        KeepEditingButton.IsDefault = true;
-        KeepEditingButton.Focus();
+        await OpenDictionary();
     }
 
     private Task AddDictionaryExclusion(string target)
     {
-        return _preferences.ApplyDictionary ? RunDictionaryAction(() => OpenDictionary(target)) : OpenDictionary(target);
+        return OpenDictionary(target);
     }
 
     private async Task OpenDictionary(string? exclusionTarget = null)
@@ -372,7 +356,6 @@ public partial class PreviewWindow : Window
             var window = new DictionaryWindow(_strings, defaults, CorrectionDictionary.LoadSettings(defaults), this, exclusionTarget);
             if (await window.ShowDialog<bool>(this) && _preferences.ApplyDictionary)
             {
-                _modified = false;
                 await RunCheckAsync();
             }
         }
@@ -441,7 +424,6 @@ public partial class PreviewWindow : Window
 
     private void OnKeepEditing(object? sender, RoutedEventArgs e)
     {
-        _pendingDictionaryAction = null;
         KeepEditingButton.IsCancel = false;
         KeepEditingButton.IsDefault = false;
         DiscardPrompt.IsVisible = false;
@@ -450,14 +432,8 @@ public partial class PreviewWindow : Window
         Apply.IsDefault = true;
     }
 
-    private async void OnDiscard(object? sender, RoutedEventArgs e)
+    private void OnDiscard(object? sender, RoutedEventArgs e)
     {
-        if (_pendingDictionaryAction is { } action)
-        {
-            OnKeepEditing(sender, e);
-            await action();
-            return;
-        }
         _allowClose = true;
         Close();
     }
@@ -863,20 +839,27 @@ public partial class PreviewWindow : Window
     private void OnCancel(object? sender, RoutedEventArgs e) => Close();
 }
 
+internal sealed class SuggestionRowState
+{
+    internal bool Checked { get; set; } = true;
+    internal string? EditedText { get; set; }
+}
+
 internal sealed class SuggestionRow(
     int cueIndex,
     string original,
     Suggestion[] suggestions,
     string subtitleFormat,
     UiStrings strings,
-    Action selectionChanged)
+    Action selectionChanged,
+    SuggestionRowState? state = null)
     : ObservableObject
 {
     private static readonly Regex SubtitleLineBreakPattern = new(
         @"\r\n|[\r\n]|\\[Nn]|<br\s*/?\s*>",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private readonly string _lineBreakToken = GetLineBreakToken(original, subtitleFormat);
-    private bool _checked = true;
+    private readonly SuggestionRowState _state = state ?? new();
 
     internal IReadOnlyList<Suggestion> Suggestions { get; } = suggestions;
     internal CueDiff Diff { get; } = CueDiff.Create(original, suggestions);
@@ -886,9 +869,9 @@ internal sealed class SuggestionRow(
     internal string OriginalText => original;
     internal string SuggestedText { get; } = ApplySuggestions(original, suggestions, strings);
     internal string EditorText => SubtitleLineBreakPattern.Replace(EditedText ?? SuggestedText, "\n");
-    internal string? EditedText { get; private set; }
+    internal string? EditedText => _state.EditedText;
 
-    internal string Kind => string.Join(", ", suggestions.Select(item => Category(item.Candidate)).Distinct()
+    internal string Kind => suggestions.Length == 0 ? strings.OtherKind : string.Join(", ", suggestions.Select(item => Category(item.Candidate)).Distinct()
         .Select(category => category switch
         {
             "spelling" => strings.SpellingKind,
@@ -898,7 +881,7 @@ internal sealed class SuggestionRow(
         }));
 
     internal bool MatchesFilter(string filter) =>
-        filter == "all" || suggestions.Any(item => Category(item.Candidate) == filter);
+        filter == "all" || suggestions.Length == 0 && filter == "other" || suggestions.Any(item => Category(item.Candidate) == filter);
 
     private static string Category(Candidate candidate) => candidate.Kind switch
     {
@@ -925,11 +908,13 @@ internal sealed class SuggestionRow(
 
     public bool Checked
     {
-        get => _checked;
+        get => _state.Checked;
         set
         {
-            if (SetProperty(ref _checked, value))
+            if (_state.Checked != value)
             {
+                _state.Checked = value;
+                OnPropertyChanged();
                 selectionChanged();
             }
         }
@@ -938,7 +923,7 @@ internal sealed class SuggestionRow(
     internal void SetEditedText(string editorText)
     {
         var normalized = editorText.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-        EditedText = normalized == SubtitleLineBreakPattern.Replace(SuggestedText, "\n")
+        _state.EditedText = normalized == SubtitleLineBreakPattern.Replace(SuggestedText, "\n")
             ? null : normalized.Replace("\n", _lineBreakToken, StringComparison.Ordinal);
     }
 

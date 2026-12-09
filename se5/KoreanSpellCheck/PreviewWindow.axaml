@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:SubtitleEdit.Plugins.KoreanSpellCheck"
+        xmlns:icons="using:Optris.Icons.Avalonia"
         x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.PreviewWindow"
         Width="1000" Height="650" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterScreen">
@@ -185,14 +185,14 @@
                             <Button x:Name="ExportCsv" VerticalAlignment="Center"
                                     MinHeight="28" Padding="10,3" FontSize="12" Click="OnExportCsv">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <local:MdiIcon Value="mdi-file-delimited-outline" FontSize="14" VerticalAlignment="Center" />
+                                    <icons:Icon Value="mdi-file-delimited-outline" FontSize="14" VerticalAlignment="Center" />
                                     <TextBlock x:Name="ExportCsvLabel" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <Button x:Name="ManageDictionary" VerticalAlignment="Center"
                                     MinHeight="28" Padding="10,3" FontSize="12" Click="OnManageDictionary">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <local:MdiIcon Value="mdi-book-open-variant" FontSize="14" VerticalAlignment="Center" />
+                                    <icons:Icon Value="mdi-book-open-variant" FontSize="14" VerticalAlignment="Center" />
                                     <TextBlock x:Name="ManageDictionaryLabel" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>

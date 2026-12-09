@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Automation;
 using Avalonia.Input;
+using Optris.Icons.Avalonia;
 using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -86,7 +87,7 @@ public partial class DictionaryWindow : Window
     private static void SetIconButton(Button button, string icon, string label)
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        panel.Children.Add(new MdiIcon { Value = icon, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+        panel.Children.Add(new Icon { Value = icon, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
         panel.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
         button.Content = panel;
         AutomationProperties.SetName(button, label);
@@ -136,7 +137,7 @@ public partial class DictionaryWindow : Window
         {
             var delete = new Button
             {
-                Content = new MdiIcon { Value = "mdi-delete-outline", FontSize = 16 },
+                Content = new Icon { Value = "mdi-delete-outline", FontSize = 16 },
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 5, 0),
             };

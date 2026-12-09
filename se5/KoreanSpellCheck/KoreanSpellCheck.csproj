@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Plugin-Shared/Plugin-Shared.csproj" />
+    <PackageReference Include="Optris.Icons.Avalonia" Version="12.2.1" />
+    <PackageReference Include="Optris.Icons.Avalonia.MaterialDesign" Version="12.2.1" />
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <None Update="kiwi-licenses/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <EmbeddedResource Include="default-dictionary.json" LogicalName="KoreanSpellCheck.default-dictionary.json" />

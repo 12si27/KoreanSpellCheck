@@ -97,6 +97,15 @@ jobs:
             -p:DebugSymbols=false \
             -o "$RUNNER_TEMP/staging/KoreanSpellCheck"
 
+      - name: Rewrite plugin.json for ${{ matrix.os }}
+        env:
+          BUILD_OS: ${{ matrix.os }}
+          BUILD_EXE: ${{ matrix.exe }}
+        run: |
+          jq --arg os "$BUILD_OS" --arg exe "$BUILD_EXE" \
+            'del(.runtime, .entry) | .executables = {($os): $exe}' \
+            se5/KoreanSpellCheck/plugin.json > "$RUNNER_TEMP/staging/KoreanSpellCheck/plugin.json"
+
       # macOS builds are cross-published on Linux like the other plugins. Apple
       # Silicon only runs signed code, so check that the SDK ad-hoc signed the
       # app host for the right architecture.

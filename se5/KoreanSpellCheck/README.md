@@ -1,53 +1,128 @@
 # Korean Spell Check (Subtitle Edit 5 plugin)
 
-Shows spelling and spacing suggestions from [Kiwi](https://github.com/bab2min/Kiwi) for Korean subtitles.
+Checks Korean subtitles for spacing and spelling (띄어쓰기, 맞춤법) with the
+[Kiwi](https://github.com/bab2min/Kiwi) morphological analyzer, and shows each
+suggestion next to the original text for review. Works offline.
 
 | Original | Suggestion |
-| --- | --- |
+|---|---|
 | `그떄 그시절` | `그때 그 시절` |
 | `사라지는꿈을꾸곤해` | `사라지는 꿈을 꾸곤 해` |
 
 ![Korean Spell Check preview with spacing and spelling suggestions highlighted next to the original subtitles](docs/screenshot.png)
 
+Built on Avalonia and the shared [`Plugin-Shared`](../Plugin-Shared/) library.
+
 ## Use
 
-Open **Plugins → Korean Spell Check** and choose **All lines** or **Selected lines** when prompted. The preview shows the full subtitle before and after, with the changes highlighted. Check the subtitles you want to correct. Subtitle Edit applies all changes on those rows as one undo step and preserves timing, styles, tags, and line breaks.
+Open **Plugins → Korean Spell Check** and choose **All lines** or
+**Selected lines** when prompted. The preview lists every subtitle with a
+suggestion and highlights the changed parts in the original and the
+suggestion.
 
-The plugin uses Kiwi’s built-in typo and spacing suggestions. Fuzzy typo matching also considers single-jamo edits when the original form is not already in the dictionary. Before checking, the plugin collects proper nouns recognized by Kiwi's basic analysis across the subtitle and protects matching words from fuzzy-only corrections. This is heuristic and may miss names or suppress valid corrections. A precision-first filter also skips uncertain spacing edits, such as splitting names, accepted auxiliary-verb spellings and common lexical compounds.
-The preview UI follows Subtitle Edit’s Korean or English UI language.
+- Filter by type: **All**, **Spacing** or **Spelling · typos**.
+- **Suggestion details** below the list explains each change in the selected
+  row.
+- Double-click the suggestion text to edit it before applying. Right-click a
+  row to edit it or to add an expression to the dictionary exclusions.
+- **Exclude ambiguous suggestions** hides suggestions where Kiwi's analysis is
+  uncertain. It is on by default.
+- **Export CSV** saves all generated suggestions, including those hidden by
+  the ambiguity setting or the type filter. The CSV has the selection and
+  edit state, rule and ambiguity decisions, Kiwi scores and token analyses
+  for offline review.
+- **Apply selected** applies the checked rows as one undo step. Timing,
+  styles, tags and line breaks are kept.
 
-Use **Export CSV** in the preview to save all generated suggestions, including ambiguous suggestions hidden by the current setting or category filter. The CSV includes the original and suggested subtitle text, selection/edit state, rule and ambiguity decisions, plus Kiwi scores and token analyses for offline review.
+The window is in Korean when Subtitle Edit's UI language is Korean, and in
+English otherwise.
 
-## Install
+## How it works
 
-Requires Subtitle Edit 5.4.0 or later. Pick the ZIP for your OS and architecture (x64 or ARM64 on Windows, Linux, and macOS). Each ZIP includes the .NET runtime, Kiwi engine, and base model, and works offline from first launch.
+- Spacing and typo suggestions come from Kiwi. Fuzzy typo matching also
+  considers single-jamo edits when the original form is not already in the
+  dictionary.
+- Before checking, the plugin collects the proper nouns Kiwi recognizes across
+  the whole subtitle and protects matching words from fuzzy-only corrections.
+- A precision-first filter skips uncertain spacing edits, such as splitting
+  names, accepted auxiliary-verb spellings and common lexical compounds.
 
-For a manual install, extract the `KoreanSpellCheck` folder from the ZIP into Subtitle Edit’s `Plugins` directory. Enable **Show Plugins menu** under **Options → Settings → Appearance**.
-
-## Build
-
-For a local Linux x64 build, including Subtitle Edit installed through Flatpak, run this command from the repository root with the .NET 10 SDK.
-
-```sh
-dotnet publish se5/KoreanSpellCheck -c Release -r linux-x64 --self-contained -o /tmp/KoreanSpellCheck
-```
-
-For local development, extract the matching Kiwi dependency ZIP alongside the built executable into `kiwi-0.25.0/`. You can also point `KOREAN_SPELL_CHECK_KIWI_LIBRARY` at a local library and `KOREAN_SPELL_CHECK_KIWI_MODEL` at its base model directory.
-
-When updating Kiwi, update the pinned source commit, build script, dependency release tag, native ABI, model checksums, and license notices together. See the [release instructions](../../README.md).
-
-Kiwi’s license and third-party notices are included in [`kiwi-licenses`](kiwi-licenses/) and copied into the ZIP.
-
-## Upstream release
-
-The upstream release workflow and plugin index are maintained in the Subtitle Edit plugins repository. Transfer the plugin changes there before preparing an upstream release.
+These rules are heuristic: they can miss names or suppress valid corrections.
 
 ## Correction dictionary
 
-The correction dictionary can exclude expressions or propose replacements with a correction type and an optional explanation. Built-in entries can be enabled or disabled, and the Custom tab supports adding, editing, and deleting entries. The rule count checkbox toggles entries in both tabs and shows how many rules are active. Save applies the changes and stores them in the user's local Subtitle Edit settings.
+**Manage dictionary** opens the correction dictionary. An entry either
+excludes an expression from suggestions or proposes a replacement, with a
+correction type and an optional explanation.
 
-Use **Export** on the Custom tab to save your custom entries, including disabled entries, to a JSON file. **Import** adds entries from that file and keeps the local entry when the action and expression match. Select **Save** to apply the merged dictionary.
+- **Built-in** entries can be turned on or off. They are maintained in
+  `default-dictionary.json` and embedded in the plugin, so new built-in
+  entries reach existing users with plugin updates.
+- **Custom** entries can be added, edited and deleted. A custom entry with the
+  same action and expression takes precedence over the built-in one.
+- **Export** saves your custom entries, including disabled ones, to a JSON
+  file. **Import** adds entries from such a file and keeps the local entry
+  when the action and expression match. Select **Save** to apply the result.
+- The rule count checkbox turns the entries in both tabs on or off and shows
+  how many rules are in use.
 
-The bundled entries are maintained in `default-dictionary.json` and embedded in the plugin. New bundled entries become available to existing users. A custom entry with the same action and expression takes precedence over the built-in entry.
+Replacements appear in the preview for review. Matching is case-sensitive. By
+default it starts at an expression boundary and allows a following particle
+or ending when Kiwi recognizes it; a built-in entry can opt into matching
+inside an expression with `MatchInsideWord`. Exclusions protect overlapping
+suggestions. **Apply correction dictionary** turns both exclusions and
+replacements on or off.
 
-Replacements appear in the preview for review. Matching is case-sensitive. By default it starts at an expression boundary and allows a following particle or ending when Kiwi recognizes it. A bundled entry can opt into matching inside an expression with `MatchInsideWord`. Exclusions protect overlapping suggestions. The dictionary toggle controls both exclusions and replacements.
+The dictionary, window position and preview options are stored in
+`Subtitle Edit/KoreanSpellCheck/` in the local application data folder
+(`%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux,
+`~/Library/Application Support` on macOS).
+
+## Install
+
+Download the ZIP for your OS and architecture from the
+[releases](https://github.com/12si27/KoreanSpellCheck/releases) and extract
+the `KoreanSpellCheck` folder into Subtitle Edit's `Plugins` directory. Enable
+**Show Plugins menu** under **Options → Settings → Appearance**.
+
+- Requires Subtitle Edit 5.4.0 or later on Windows, Linux or macOS 14 or
+  later (x64 or ARM64).
+- Each ZIP includes the .NET runtime, the Kiwi engine and its base model, so
+  it is larger than most plugins: about a 100 MB download and 270 MB
+  installed.
+
+## Build
+
+Build with the .NET 10 SDK from the repository root, for example for Linux
+x64 (this also works with Subtitle Edit installed through Flatpak):
+
+```sh
+dotnet publish se5/KoreanSpellCheck -c Release -r linux-x64 --self-contained -o out/KoreanSpellCheck
+```
+
+To run the build, extract the matching archive from the
+[`kiwi-deps-v0.25.0`](https://github.com/12si27/KoreanSpellCheck/releases/tag/kiwi-deps-v0.25.0)
+prerelease into `kiwi-0.25.0/` next to the executable. You can instead point
+`KOREAN_SPELL_CHECK_KIWI_LIBRARY` at a Kiwi library and
+`KOREAN_SPELL_CHECK_KIWI_MODEL` at its base model directory. The Kiwi
+integration tests in `KoreanSpellCheck.Tests` run only when both variables
+are set.
+
+Kiwi's license and third-party notices are in [`kiwi-licenses`](kiwi-licenses/)
+and are copied into every ZIP.
+
+## Release
+
+See the [release instructions](../../README.md) for this repository. When
+updating Kiwi, change these together:
+
+- the version and native ABI in `Kiwi.cs`
+- the model checksums in `KiwiAssets.cs`
+- the version and model archive checksum in
+  [`scripts/build-kiwi.py`](../../scripts/build-kiwi.py)
+- the pinned Kiwi source commit and dependency release tag in the workflows
+- the license notices in `kiwi-licenses`
+
+The upstream release workflow and plugin index are maintained in the
+[Subtitle Edit plugins repository](https://github.com/SubtitleEdit/plugins).
+Transfer the plugin changes there before preparing an upstream release.

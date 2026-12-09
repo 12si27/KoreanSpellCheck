@@ -63,7 +63,7 @@ public sealed class SubtitleSpacingRegressionTests
     [InlineData("꿈에서|본", "에서", "JKB", "보", "VV", false)]
     [InlineData("앞에|선 말이다", "에", "JKB", "서", "VV", true)]
     [InlineData("앞에|선다", "에", "JKB", "서", "VV", false)]
-    [InlineData("이|걸로 미스터 M은", "이", "MM", "걸", "NNG", true)]
+    [InlineData("이|걸로 비모는", "이", "MM", "걸", "NNG", true)]
     [InlineData("그|게 좋아", "그", "MM", "게", "NNG", true)]
     [InlineData("저|건 뭐야", "저", "MM", "건", "NNG", true)]
     [InlineData("이|책을 줘", "이", "MM", "책", "NNG", false)]

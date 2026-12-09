@@ -253,8 +253,8 @@ public sealed class SpellCheckTests
     [Fact]
     public void SplitsBeforeAnotherSpeakerAndSkipsAssDrawings()
     {
-        Assert.Equal(new[] { "- 되요", "민수: 책를", "안녕." },
-            AnalysisText.FromCue(2, @"- 되요\N민수: 책를\N\N안녕.").Select(item => item.Text));
+        Assert.Equal(new[] { "- 되요", "핀: 책를", "안녕." },
+            AnalysisText.FromCue(2, @"- 되요\N핀: 책를\N\N안녕.").Select(item => item.Text));
         Assert.Empty(AnalysisText.FromCue(2, @"{\p1}m 0 0 l 10 10{\p0}\N되요"));
     }
 

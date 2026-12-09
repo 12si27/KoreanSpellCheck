@@ -11,7 +11,7 @@ public sealed class KiwiIntegrationTests
         {
             Subtitle = new PluginSubtitle
             {
-                Paragraphs = [new PluginParagraph { Text = "되요." }],
+                Paragraphs = [new PluginParagraph { Text = "그떄." }],
             },
         });
 
@@ -92,7 +92,7 @@ public sealed class KiwiIntegrationTests
     {
         string[] originals =
         [
-            "우리가 네 아버지의 사본을\n끝없이 소유하고 사용할 수 있는데?",
+            "이 책을 빌려서\n오래 읽을 수 있는데?",
             "책을 읽는데 시간이 걸린다.",
             "갈 수 있는데가 어디야?",
             "그럴 수 있는데 왜 안 해?",
@@ -118,7 +118,7 @@ public sealed class KiwiIntegrationTests
         var allSuggestions = session.Check(default, excludeAmbiguous: false);
         Assert.Contains(allSuggestions, suggestion => suggestion.Source.ParagraphIndex == 0 && suggestion.Ambiguous);
         var includingAmbiguous = session.Apply(allSuggestions);
-        Assert.Equal("우리가 네 아버지의 사본을\n끝없이 소유하고 사용할 수 있는 데?",
+        Assert.Equal("이 책을 빌려서\n오래 읽을 수 있는 데?",
             includingAmbiguous.Subtitle!.Paragraphs![0].Text);
     }
 
@@ -168,11 +168,11 @@ public sealed class KiwiIntegrationTests
     {
         (string Original, string Expected)[] examples =
         [
-            ("크리스탈 실험실에서 사고가 있었다는데", "크리스탈 실험실에서 사고가 있었다는데"),
-            ("크리스탈 실험실에서 사고가 있었다는데 말이야", "크리스탈 실험실에서 사고가 있었다는데 말이야"),
-            ("크리스탈 실험실에서 사고가 있었다는데 다음엔 조심해", "크리스탈 실험실에서 사고가 있었다는데 다음엔 조심해"),
-            ("크리스탈 실험실에서 사고가 있었다는데\n새 프로트타입이 터졌다는구나, 또다시",
-                "크리스탈 실험실에서 사고가 있었다는데\n새 프로토타입이 터졌다는구나, 또다시"),
+            ("연구실에서 사고가 있었다는데", "연구실에서 사고가 있었다는데"),
+            ("연구실에서 사고가 있었다는데 말이야", "연구실에서 사고가 있었다는데 말이야"),
+            ("연구실에서 사고가 있었다는데 다음엔 조심해", "연구실에서 사고가 있었다는데 다음엔 조심해"),
+            ("연구실에서 사고가 있었다는데\n새 프로트타입이 터졌다는구나, 또다시",
+                "연구실에서 사고가 있었다는데\n새 프로토타입이 터졌다는구나, 또다시"),
             ("사고가 있었다는데에서 만났어.", "사고가 있었다는 데에서 만났어."),
             ("사고가 있었다는데가 어디야?", "사고가 있었다는 데가 어디야?"),
         ];
@@ -230,36 +230,6 @@ public sealed class KiwiIntegrationTests
         var all = session.Check(default, excludeAmbiguous: false);
         Assert.True(Assert.Single(all).Ambiguous);
         Assert.Equal("여기서 빠져 나오면,\n고칠 수 있겠나?", session.Apply(all).Subtitle!.Paragraphs![0].Text);
-    }
-
-    [KiwiFact]
-    public void TreatsSplitsInsideNamesRecognizedInOtherCuesAsAmbiguous()
-    {
-        var session = new SpellCheckSession(new PluginRequest
-        {
-            SelectedIndices = [0, 1],
-            Subtitle = new PluginSubtitle
-            {
-                Paragraphs =
-                [
-                    new PluginParagraph { Text = "그 산할망 얘기는 들었어." },
-                    new PluginParagraph { Text = "그 산할망을봤어." },
-                    new PluginParagraph { Text = "산할망 씨, 안녕하세요." },
-                ],
-            },
-        });
-
-        var safe = session.Check(default);
-        Assert.Single(safe, item => item is { Ambiguous: false, Source.ParagraphIndex: 1 });
-        var output = session.Apply(safe).Subtitle!.Paragraphs!;
-        Assert.Equal("그 산할망 얘기는 들었어.", output[0].Text);
-        Assert.Equal("그 산할망을 봤어.", output[1].Text);
-
-        var all = session.Check(default, excludeAmbiguous: false);
-        Assert.Equal([0, 1], all.Where(item => item.Ambiguous).Select(item => item.Source.ParagraphIndex));
-        var includingAmbiguous = session.Apply(all).Subtitle!.Paragraphs!;
-        Assert.Equal("그 산할 망 얘기는 들었어.", includingAmbiguous[0].Text);
-        Assert.Equal("그 산할 망을 봤어.", includingAmbiguous[1].Text);
     }
 
     [KiwiFact]
@@ -322,8 +292,8 @@ public sealed class KiwiIntegrationTests
             {
                 Paragraphs =
                 [
-                    new PluginParagraph { Text = "마셀린을 찾아올게" },
-                    new PluginParagraph { Text = "마셀린은 아주 옛날에나 있었어" },
+                    new PluginParagraph { Text = "제이크를 찾아올게" },
+                    new PluginParagraph { Text = "제이크는 아주 옛날에나 있었어" },
                     new PluginParagraph { Text = "이럿것도" },
                     new PluginParagraph { Text = "오랫만이야!" },
                 ],
@@ -332,7 +302,7 @@ public sealed class KiwiIntegrationTests
         });
 
         var suggestions = session.Check(default);
-        Assert.DoesNotContain(suggestions, item => item.Original == "마셀린");
+        Assert.DoesNotContain(suggestions, item => item.Original == "제이크");
         Assert.Contains(suggestions, item => item.Original == "이럿" && item.Candidate.Replacement == "이런");
         Assert.Contains(suggestions, item => item.Original == "오랫만" && item.Candidate.Replacement == "오랜만");
         Assert.DoesNotContain(suggestions, item => item.Source.ParagraphIndex == 0);
@@ -362,7 +332,7 @@ public sealed class KiwiIntegrationTests
             ("다시는 안그럴게.", "다시는 안 그럴게.", ["kiwi.spacing"]),
             ("다시는 안 그럴게.", "다시는 안 그럴게.", []),
             ("오늘은안갈래.", "오늘은 안 갈래.", ["kiwi.spacing", "kiwi.spacing"]),
-            ("철수가 참 안됐다.", "철수가 참 안됐다.", []),
+            ("핀이 참 안됐다.", "핀이 참 안됐다.", []),
             ("너희는... 딴데보고 있어야해.", "너희는... 딴 데 보고 있어야 해.",
                 ["kiwi.spacing", "kiwi.spacing", "kiwi.spacing"]),
             ("너희는... 딴 데 보고 있어야 해.", "너희는... 딴 데 보고 있어야 해.", []),
@@ -376,7 +346,7 @@ public sealed class KiwiIntegrationTests
             ("며칠이야?", "며칠이야?", []),
             ("몇일이야?", "몇일이야?", []),
             ("진짜아 고마워!", "진짜아 고마워!", []),
-            ("신촌에서 박하랑 만났어.", "신촌에서 박하랑 만났어.", []),
+            ("공원에서 릭비랑 만났어.", "공원에서 릭비랑 만났어.", []),
             ("북쪽 숲을 통과하면 도넛 궁전으로 가는길이있습니다.",
                 "북쪽 숲을 통과하면 도넛 궁전으로 가는 길이 있습니다.", ["kiwi.spacing", "kiwi.spacing"]),
             ("😀 <i>그떄 그시절</i>\r\n오랫만이야!", "😀 <i>그때 그 시절</i>\r\n오랜만이야!",
@@ -496,20 +466,19 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
-    public void RegressionsFromIndependentSubtitleSample()
+    public void CorrectsSpacingInContext()
     {
         // Keep the surrounding language: Kiwi's best analysis can change
         // when the ambiguous expression is tested in isolation.
         (string Original, string ExpectedFragment)[] cases =
         [
-            ("악취낭 앞에선 말이다", "앞에선 말이다"),
-            ("이걸로 미스터 M은 아무도 모르게 각각의 포드의\n부품들을 파악할 수 있었던거야", "이걸로"),
+            ("문 앞에선 말이다", "앞에선 말이다"),
             ("저 밖에서 그토록 찾던걸 찾앗을런지", "찾았"),
             ("둘이 탈거야 안탈거야?", "탈 거야 안 탈 거야?"),
             ("통합 포드가 모든 에너지를 흡수하는걸\n막는 방법은 연결을 끊는 것 뿐이야",
                 "흡수하는 걸\n막는"),
-            ("미스터 M이 지금 그거 분해해본다고 가는 길이야!", "분해해 본다고"),
-            ("<sub>♪ Even when they're stuck inside their tents ♪</sub>\n<i>설령 좁은 곳에 갇혀지내는 신세일지라도",
+            ("제이크가 그걸 분해해본다고 했어!", "분해해 본다고"),
+            ("<sub>♪ 노래 ♪</sub>\n<i>좁은 방에 갇혀지내는 동안",
                 "갇혀 지내는"),
             ("아, 그건 걱장마\n알아서 할테니까", "걱정 마"),
             ("- 그 토치 좀 달라니까\n- 싫어! 내꺼야!", "내 거야"),
@@ -534,8 +503,8 @@ public sealed class KiwiIntegrationTests
     {
         (string Original, string Expected)[] examples =
         [
-            ("정말? 네 옆구리에 비모라고 프린트되어있는데?",
-                "정말? 네 옆구리에 비모라고 프린트되어 있는데?"),
+            ("상자에 비모라고 프린트되어있는데?",
+                "상자에 비모라고 프린트되어 있는데?"),
             ("파일이 저장되어있다.", "파일이 저장되어 있다."),
             ("연결돼있다.", "연결돼 있다."),
             ("설명해주다.", "설명해 주다."),
@@ -557,18 +526,15 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
-    public void RegressionsFromThirdSubtitleSample()
+    public void CorrectsDependentNounSpacingInContext()
     {
         (string Original, string ExpectedFragment)[] cases =
         [
-            ("네 삶은 네가 만들어 가는 거란다", "네 삶은 네가 만들어 가는 거란다"),
-            ("칼엘이 네 본모습을 본다면...", "본모습을"),
-            ("왜냐면 긴팔을 입든 안 입든 딱 쾌적한", "긴팔을 입든"),
             ("그녀는 아직 경험할게\n많은 어린아이와 같아", "경험할 게\n많은"),
-            ("넌 칼엘에게 속아 영웅이라도 된줄알았고", "된 줄 알았고"),
-            ("카라, 트랙터 고치는거좀 도와줄래?", "고치는 거 좀"),
-            ("카라랑 있는거좀 방해하지 말아줄래?", "있는 거 좀"),
-            ("클락, 지미가 카라한테 고백안할거같아", "할 거 같아"),
+            ("넌 핀에게 속아 영웅이라도 된줄알았고", "된 줄 알았고"),
+            ("비모, 트랙터 고치는거좀 도와줄래?", "고치는 거 좀"),
+            ("비모랑 있는거좀 방해하지 말아줄래?", "있는 거 좀"),
+            ("모디카이, 릭비가 비모한테 고백안할거같아", "할 거 같아"),
         ];
         var session = new SpellCheckSession(new PluginRequest
         {

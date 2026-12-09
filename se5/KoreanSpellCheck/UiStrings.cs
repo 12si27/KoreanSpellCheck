@@ -7,7 +7,7 @@ internal sealed class UiStrings
     private static readonly UiStrings Korean = new()
     {
         Title = "한국어 맞춤법 검사기",
-        LoadingModel = "한국어 분석 중…",
+        LoadingModel = "모델 로드 및 자막 분석 중…",
         LanguageWarningTitle = "한국어 자막이 아닌 것 같습니다",
         LanguageWarningMessage = "검사할 자막에서 한글을 찾지 못했습니다. 계속할까요?",
         Continue = "계속",
@@ -59,7 +59,7 @@ internal sealed class UiStrings
     private static readonly UiStrings English = new()
     {
         Title = "Korean Spell Check",
-        LoadingModel = "Analyzing Korean text…",
+        LoadingModel = "Loading model and analyzing subtitles…",
         LanguageWarningTitle = "This may not be Korean subtitles",
         LanguageWarningMessage = "No Hangul was found in the subtitles to check. Continue?",
         Continue = "Continue",

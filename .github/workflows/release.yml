@@ -43,33 +43,27 @@ jobs:
   build:
     name: Build (${{ matrix.rid }})
     needs: validate
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - rid: linux-x64
-            runner: ubuntu-latest
             os: linux
             exe: KoreanSpellCheck
           - rid: linux-arm64
-            runner: ubuntu-latest
             os: linux
             exe: KoreanSpellCheck
           - rid: win-x64
-            runner: ubuntu-latest
             os: windows
             exe: KoreanSpellCheck.exe
           - rid: win-arm64
-            runner: ubuntu-latest
             os: windows
             exe: KoreanSpellCheck.exe
           - rid: osx-arm64
-            runner: macos-15
             os: macos
             exe: KoreanSpellCheck
           - rid: osx-x64
-            runner: macos-15-intel
             os: macos
             exe: KoreanSpellCheck
 
@@ -101,14 +95,31 @@ jobs:
             -p:DebugSymbols=false \
             -o "$RUNNER_TEMP/staging/KoreanSpellCheck"
 
-      - name: Check macOS executable starts
+      # macOS builds are cross-published on Linux like the other plugins. Apple
+      # Silicon only runs signed code, so check that the SDK ad-hoc signed the
+      # app host for the right architecture.
+      - name: Check macOS executable signature
         if: matrix.os == 'macos'
+        env:
+          BUILD_RID: ${{ matrix.rid }}
         run: |
-          status=0
-          output=$("$RUNNER_TEMP/staging/KoreanSpellCheck/KoreanSpellCheck" 2>&1) || status=$?
-          printf '%s\n' "$output"
-          test "$status" -eq 1
-          grep -Fxq 'Usage: KoreanSpellCheck <requestFilePath>' <<< "$output"
+          python3 - "$RUNNER_TEMP/staging/KoreanSpellCheck/KoreanSpellCheck" "$BUILD_RID" <<'EOF'
+          import struct, sys
+          path, rid = sys.argv[1], sys.argv[2]
+          data = open(path, "rb").read()
+          magic, cpu, _, _, count = struct.unpack_from("<IiiII", data)
+          expected = {"osx-x64": 0x01000007, "osx-arm64": 0x0100000C}[rid]
+          if magic != 0xFEEDFACF or cpu != expected:
+              sys.exit(f"Unexpected Mach-O header: magic {magic:#x}, cpu {cpu:#x}")
+          offset, commands = 32, []
+          for _ in range(count):
+              command, size = struct.unpack_from("<II", data, offset)
+              commands.append(command)
+              offset += size
+          if 0x1D not in commands:  # LC_CODE_SIGNATURE
+              sys.exit("The macOS executable is not signed.")
+          print(f"The {rid} executable is signed.")
+          EOF
 
       - name: Bundle Kiwi dependency
         env:

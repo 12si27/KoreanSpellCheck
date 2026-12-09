@@ -26,7 +26,11 @@
                 <Button x:Name="DefaultsTab" Click="OnDefaults"/>
                 <Button x:Name="CustomTab" Click="OnCustom"/>
             </StackPanel>
-            <Button Grid.Column="1" x:Name="NewButton" Click="OnNew"/>
+            <StackPanel Grid.Column="1" x:Name="CustomActions" Orientation="Horizontal" Spacing="6">
+                <Button x:Name="ImportButton" Click="OnImport"/>
+                <Button x:Name="ExportButton" Click="OnExport"/>
+                <Button x:Name="NewButton" Click="OnNew"/>
+            </StackPanel>
         </Grid>
         <Grid Grid.Row="1" ColumnDefinitions="2*,3*" Margin="0,12">
             <Border Background="{DynamicResource ReviewSurface}" BorderBrush="{DynamicResource ReviewFieldBorder}" BorderThickness="1" CornerRadius="7" ClipToBounds="True">

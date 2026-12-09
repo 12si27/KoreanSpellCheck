@@ -52,13 +52,12 @@ public partial class PreviewWindow : Window
         _preferences = CheckPreferences.Load();
         ExcludeAmbiguous.Content = _strings.ExcludeAmbiguous;
         ExcludeAmbiguous.IsChecked = _preferences.ExcludeAmbiguous;
-        ApplyDictionary.Content = _strings.IsKorean ? "교정 사전 적용" : "Apply correction dictionary";
+        ApplyDictionary.Content = _strings.ApplyDictionary;
         ApplyDictionary.IsChecked = _preferences.ApplyDictionary;
         ExportCsvLabel.Text = _strings.ExportCsv;
         AutomationProperties.SetName(ExportCsv, _strings.ExportCsv);
-        var manageDictionaryLabel = _strings.IsKorean ? "사전 관리" : "Manage dictionary";
-        ManageDictionaryLabel.Text = manageDictionaryLabel;
-        AutomationProperties.SetName(ManageDictionary, manageDictionaryLabel);
+        ManageDictionaryLabel.Text = _strings.ManageDictionary;
+        AutomationProperties.SetName(ManageDictionary, _strings.ManageDictionary);
         var placement = WindowPlacement.Load()?.Fit(Screens.All);
         if (placement is not null)
         {
@@ -79,7 +78,9 @@ public partial class PreviewWindow : Window
         LanguageCancelButton.Content = _strings.Cancel;
         LanguageContinueButton.Content = _strings.Continue;
         CreditPluginBy.Text = _strings.CreditPluginBy;
-        KiwiCreditText.Text = $") · Kiwi {Kiwi.Version} (";
+        AuthorLink.Content = UiStrings.PluginAuthor;
+        KiwiCreditText.Text = _strings.Format(UiStrings.KiwiCreditFormat, Kiwi.Version);
+        KiwiLicenseLink.Content = UiStrings.KiwiLicense;
         KiwiLicenseLink.NavigateUri = new Uri($"https://github.com/bab2min/Kiwi/blob/v{Kiwi.Version}/LICENSE");
         UpdateSortHeadings();
         EditHint.Text = _strings.EditHint;
@@ -230,7 +231,7 @@ public partial class PreviewWindow : Window
                 LoadingState.IsVisible = true;
                 EditHint.IsVisible = true;
             }
-            var dictionary = _preferences.ApplyDictionary ? CorrectionDictionary.Load() : null;
+            var dictionary = _preferences.ApplyDictionary ? CorrectionDictionary.Load(_strings) : null;
             var suggestions = await Task.Run(() => session.Check(cancellation.Token, excludeAmbiguous: false, dictionary: dictionary), cancellation.Token);
             if (_closed)
             {
@@ -305,7 +306,7 @@ public partial class PreviewWindow : Window
                 DefaultExtension = "csv",
                 FileTypeChoices =
                 [
-                    new FilePickerFileType("CSV")
+                    new FilePickerFileType(UiStrings.CsvFileType)
                     {
                         Patterns = ["*.csv"],
                         MimeTypes = ["text/csv"],
@@ -352,8 +353,8 @@ public partial class PreviewWindow : Window
     {
         try
         {
-            var defaults = CorrectionDictionary.Defaults();
-            var window = new DictionaryWindow(_strings, defaults, CorrectionDictionary.LoadSettings(defaults), this, exclusionTarget);
+            var defaults = CorrectionDictionary.Defaults(_strings);
+            var window = new DictionaryWindow(_strings, defaults, CorrectionDictionary.LoadSettings(defaults, _strings), this, exclusionTarget);
             if (await window.ShowDialog<bool>(this) && _preferences.ApplyDictionary)
             {
                 await RunCheckAsync();

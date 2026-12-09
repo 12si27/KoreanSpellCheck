@@ -7,6 +7,39 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Fact]
+    public async Task TransfersCustomRulesAndKeepsLocalEntriesOnConflict()
+    {
+        var rule = new DictionaryEntry(DictionaryAction.Replace, "테스트", "대체", IssueKind.Other,
+            "사용자 설명", Enabled: false, MatchInsideWord: true);
+        var exclusion = new DictionaryEntry(DictionaryAction.Exclude, rule.Target);
+        var settings = new DictionarySettings([rule, exclusion], [CorrectionDictionary.Defaults()[0].Key]);
+        using var stream = new MemoryStream();
+        await CorrectionDictionary.ExportCustomAsync(stream, settings.Custom);
+        stream.Position = 0;
+        var imported = await CorrectionDictionary.ReadCustomAsync(stream);
+        Assert.Equal(settings.Custom, imported);
+
+        var local = rule with { Replacement = "기존 표현" };
+        List<DictionaryEntry> destination = [local];
+        Assert.Equal(1, CorrectionDictionary.MergeCustom(destination, imported));
+        Assert.Equal(0, CorrectionDictionary.MergeCustom(destination, imported));
+        Assert.Equal(new[] { local, exclusion }, destination);
+    }
+
+    [Theory]
+    [InlineData("""{"Version":2,"Entries":[]}""")]
+    [InlineData("""{"Custom":[],"DisabledDefaults":[]}""")]
+    [InlineData("""{"Version":1,"Entries":[null]}""")]
+    [InlineData("""{"Version":1,"Entries":[{"Action":"Exclude","Target":"가"},{"Target":"나"}]}""")]
+    [InlineData("""{"Version":1,"Entries":[{"Action":"Replace","Target":"가","Replacement":"가"}]}""")]
+    public async Task RejectsInvalidCustomDictionaryFiles(string json)
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
+        var error = await Record.ExceptionAsync(() => CorrectionDictionary.ReadCustomAsync(stream));
+        Assert.True(error is InvalidDataException or System.Text.Json.JsonException);
+    }
+
+    [Fact]
     public void MigratesLegacyDictionaryAndKeepsDisabledEntriesAfterReload()
     {
         var defaults = CorrectionDictionary.Defaults()
@@ -215,6 +248,8 @@ public sealed class SpellCheckTests
 
         Assert.Equal("한국어 맞춤법 검사기", strings.Title);
         Assert.Equal("취소", strings.Cancel);
+        Assert.Equal("사용자 사전 가져오기", strings.ImportDictionaryTitle);
+        Assert.Equal("1개 규칙 사용", strings.RulesInUse(1));
     }
 
     [Fact]
@@ -222,6 +257,10 @@ public sealed class SpellCheckTests
     {
         Assert.Equal("Korean Spell Check", UiStrings.For("en-US").Title);
         Assert.Equal("Korean Spell Check", UiStrings.For(null).Title);
+        var strings = UiStrings.For(null);
+        Assert.Equal("Export custom dictionary", strings.ExportDictionaryTitle);
+        Assert.Equal("1 rule in use", strings.RulesInUse(1));
+        Assert.Equal("2 rules in use", strings.RulesInUse(2));
     }
 
     [Fact]

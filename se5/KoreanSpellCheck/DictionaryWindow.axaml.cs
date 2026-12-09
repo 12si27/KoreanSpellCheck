@@ -7,6 +7,8 @@ using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using System.Text.Json;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
@@ -24,8 +26,7 @@ public partial class DictionaryWindow : Window
     private DictionaryAction _action = DictionaryAction.Replace;
     private IssueKind _kind = IssueKind.Spelling;
     private int _editing = -1;
-    private bool Ko => _strings.IsKorean;
-    private string T(string ko, string en) => Ko ? ko : en;
+
     public DictionaryWindow() : this(UiStrings.For("ko"), [], new([], []), null) { }
     internal DictionaryWindow(UiStrings strings, IReadOnlyList<DictionaryEntry> defaults, DictionarySettings settings, PreviewWindow? owner,
         string? exclusionTarget = null)
@@ -43,19 +44,28 @@ public partial class DictionaryWindow : Window
                 "ReviewCheckBorder", "ReviewCheckHoverBorder", "ReviewCheckFill", "ReviewCheckMark" })
                 Resources[key] = owner.Resources[key];
         }
-        Title = T("교정 사전", "Correction dictionary");
-        DefaultsTab.Content = T("기본 사전", "Built-in");
-        CustomTab.Content = T("사용자 지정", "Custom");
-        SetIconButton(NewButton, "mdi-plus", T("새 항목", "New"));
-        ActionLabel.Text = T("작업 유형", "Action"); ExcludeButton.Content = T("제외", "Exclude"); ReplaceButton.Content = T("대체", "Replace");
-        TargetLabel.Text = T("대상 표현", "Expression"); ReplacementLabel.Text = T("대체 표현", "Replacement");
-        KindLabel.Text = T("교정 유형", "Correction type"); SpellingButton.Content = strings.SpellingKind; SpacingButton.Content = strings.SpacingKind; OtherButton.Content = strings.OtherKind;
-        ReasonLabel.Text = T("제안 사유 (선택)", "Suggestion reason (optional)"); SaveEntryButton.Content = T("항목 저장", "Save entry");
+        Title = _strings.DictionaryKind;
+        DefaultsTab.Content = _strings.BuiltInDictionary;
+        CustomTab.Content = _strings.CustomDictionary;
+        ImportButton.Content = _strings.Import;
+        ExportButton.Content = _strings.Export;
+        SetIconButton(NewButton, "mdi-plus", _strings.NewEntry);
+        ActionLabel.Text = _strings.ActionLabel;
+        ExcludeButton.Content = _strings.Exclude;
+        ReplaceButton.Content = _strings.Replace;
+        TargetLabel.Text = _strings.Expression;
+        ReplacementLabel.Text = _strings.Replacement;
+        KindLabel.Text = _strings.CorrectionType;
+        SpellingButton.Content = strings.SpellingKind;
+        SpacingButton.Content = strings.SpacingKind;
+        OtherButton.Content = strings.OtherKind;
+        ReasonLabel.Text = _strings.OptionalReason;
+        SaveEntryButton.Content = _strings.SaveEntry;
         CancelButton.Content = strings.Cancel;
-        DoneButton.Content = T("저장", "Save");
-        DiscardMessage.Text = T("교정 사전의 변경 사항을 저장하지 않고 닫을까요?", "Close without saving dictionary changes?");
+        DoneButton.Content = _strings.Save;
+        DiscardMessage.Text = _strings.DiscardDictionaryPrompt;
         KeepEditingButton.Content = strings.Cancel;
-        DiscardButton.Content = T("저장 안 함", "Discard changes");
+        DiscardButton.Content = _strings.DiscardChanges;
         Entries.ItemTemplate = new FuncDataTemplate<DictionaryEntry>((entry, _) => entry is null ? null : BuildEntry(entry));
         if (exclusionTarget is null)
             Refresh(_defaults.Count > 0 ? 0 : -1);
@@ -115,7 +125,7 @@ public partial class DictionaryWindow : Window
         panel.Children.Add(new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeight.SemiBold });
         panel.Children.Add(new TextBlock
         {
-            Text = entry.Action == DictionaryAction.Exclude ? T("제외", "Exclude") : $"{T("대체", "Replace")} · {KindName(entry.Kind)}",
+            Text = entry.Action == DictionaryAction.Exclude ? _strings.Exclude : $"{_strings.Replace} · {KindName(entry.Kind)}",
             FontSize = 12,
             Foreground = (IBrush?)Resources["ReviewMuted"],
         });
@@ -132,9 +142,9 @@ public partial class DictionaryWindow : Window
                 Margin = new Thickness(0, 0, 5, 0),
             };
             delete.Classes.Add("row-delete");
-            var deleteLabel = T($"{label} 삭제", $"Delete {label}");
+            var deleteLabel = _strings.Format(_strings.DeleteEntryFormat, label);
             AutomationProperties.SetName(delete, deleteLabel);
-            ToolTip.SetTip(delete, T("삭제", "Delete"));
+            ToolTip.SetTip(delete, _strings.Delete);
             delete.Click += (_, _) => DeleteEntry(entry);
             Grid.SetColumn(delete, 2);
             row.Children.Add(delete);
@@ -169,7 +179,7 @@ public partial class DictionaryWindow : Window
     {
         DefaultsTab.Classes.Set("active", _showDefaults);
         CustomTab.Classes.Set("active", !_showDefaults);
-        NewButton.IsVisible = !_showDefaults;
+        CustomActions.IsVisible = !_showDefaults;
         Editor.IsVisible = !_showDefaults || _editing >= 0;
         Editor.IsEnabled = !_showDefaults;
         SaveEntryButton.IsVisible = !_showDefaults;
@@ -238,8 +248,7 @@ public partial class DictionaryWindow : Window
         var activeRules = CorrectionDictionary.EnabledEntries(_defaults, new(_entries, _disabledDefaults)).Count;
         UseRules.IsEnabled = TotalRules > 0;
         UseRules.IsChecked = checkedRules == 0 ? false : checkedRules == TotalRules ? true : null;
-        var label = T($"{activeRules:N0}개 규칙 사용",
-            activeRules == 1 ? "1 rule in use" : $"{activeRules:N0} rules in use");
+        var label = _strings.RulesInUse(activeRules);
         UseRules.Content = label;
         AutomationProperties.SetName(UseRules, label);
     }
@@ -284,17 +293,14 @@ public partial class DictionaryWindow : Window
     {
         if (!DraftChanged) return true;
         var entry = Draft;
-        if (entry.Target.Length == 0 || entry.Action == DictionaryAction.Replace &&
-            (entry.Replacement.Length == 0 || entry.Target == entry.Replacement) ||
-            entry.Target.Contains('\n') || entry.Target.Contains('\r') ||
-            entry.Replacement.Contains('\n') || entry.Replacement.Contains('\r'))
+        if (!CorrectionDictionary.ValidExpressions(entry))
         {
-            Error.Text = T("대상과 대체 표현을 확인해 주세요.", "Check the expression and replacement.");
+            Error.Text = _strings.InvalidExpressions;
             return false;
         }
         if (_entries.Where((_, i) => i != _editing).Any(item => item.Key == entry.Key))
         {
-            Error.Text = T("같은 유형의 대상 표현이 이미 있습니다.", "This expression is already registered for this action.");
+            Error.Text = _strings.DuplicateExpression;
             return false;
         }
         if (_editing >= 0) _entries[_editing] = entry;
@@ -304,6 +310,71 @@ public partial class DictionaryWindow : Window
             _entries.Add(entry);
         }
         return true;
+    }
+
+    private static readonly FilePickerFileType DictionaryJson = new(UiStrings.JsonFileType)
+    {
+        Patterns = ["*.json"], MimeTypes = ["application/json"],
+    };
+
+    private async void OnImport(object? sender, RoutedEventArgs e)
+    {
+        MainContent.IsEnabled = false;
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = _strings.ImportDictionaryTitle,
+                FileTypeFilter = [DictionaryJson],
+            });
+            using var file = files.FirstOrDefault();
+            if (file is null) return;
+            await using var stream = await file.OpenReadAsync();
+            var imported = await CorrectionDictionary.ReadCustomAsync(stream);
+            if (!IsVisible || !StageEntry()) return;
+            var firstNew = _entries.Count;
+            var added = CorrectionDictionary.MergeCustom(_entries, imported);
+            Refresh(added > 0 ? firstNew : _editing);
+            if (added == 0)
+                Error.Text = _strings.NoNewEntries;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException)
+        {
+            Error.Text = _strings.InvalidDictionaryFile;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            Error.Text = ex.Message;
+        }
+        finally
+        {
+            MainContent.IsEnabled = !DiscardPrompt.IsVisible;
+        }
+    }
+
+    private async void OnExport(object? sender, RoutedEventArgs e)
+    {
+        if (!StageEntry()) return;
+        Refresh(_editing);
+        var custom = _entries.ToList();
+        try
+        {
+            using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = _strings.ExportDictionaryTitle,
+                SuggestedFileName = "korean-spell-check-dictionary.json",
+                DefaultExtension = "json",
+                FileTypeChoices = [DictionaryJson],
+            });
+            if (file is null) return;
+            await using var stream = await file.OpenWriteAsync();
+            if (stream.CanSeek) stream.SetLength(0);
+            await CorrectionDictionary.ExportCustomAsync(stream, custom);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            Error.Text = ex.Message;
+        }
     }
 
     private void OnSaveEntry(object? s, RoutedEventArgs e)

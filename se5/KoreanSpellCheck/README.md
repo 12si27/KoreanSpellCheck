@@ -44,6 +44,8 @@ The upstream release workflow and plugin index are maintained in the Subtitle Ed
 
 The correction dictionary can exclude expressions or propose replacements with a correction type and an optional explanation. Built-in entries can be enabled or disabled, and the Custom tab supports adding, editing, and deleting entries. The rule count checkbox toggles entries in both tabs and shows how many rules are active. Save applies the changes and stores them in the user's local Subtitle Edit settings.
 
+Use **Export** on the Custom tab to save your custom entries, including disabled entries, to a JSON file. **Import** adds entries from that file and keeps the local entry when the action and expression match. Select **Save** to apply the merged dictionary.
+
 The bundled entries are maintained in `default-dictionary.json` and embedded in the plugin. New bundled entries become available to existing users. A custom entry with the same action and expression takes precedence over the built-in entry.
 
 Replacements appear in the preview for review. Matching is case-sensitive. By default it starts at an expression boundary and allows a following particle or ending when Kiwi recognizes it. A bundled entry can opt into matching inside an expression with `MatchInsideWord`. Exclusions protect overlapping suggestions. The dictionary toggle controls both exclusions and replacements.

@@ -22,20 +22,20 @@ internal static class CorrectionDictionary
     internal static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Subtitle Edit", "KoreanSpellCheck", "dictionary.json");
 
-    internal static List<DictionaryEntry> Defaults()
+    internal static List<DictionaryEntry> Defaults(UiStrings? strings = null)
     {
         using var stream = typeof(CorrectionDictionary).Assembly.GetManifestResourceStream("KoreanSpellCheck.default-dictionary.json")
-            ?? throw new InvalidDataException("The default correction dictionary is missing.");
+            ?? throw new InvalidDataException((strings ?? UiStrings.For(null)).MissingDefaultDictionary);
         var options = new JsonSerializerOptions();
         options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
         return JsonSerializer.Deserialize<List<DictionaryEntry>>(stream, options)
-            ?? throw new InvalidDataException("Invalid default correction dictionary.");
+            ?? throw new InvalidDataException((strings ?? UiStrings.For(null)).InvalidDefaultDictionary);
     }
 
-    internal static List<DictionaryEntry> Load()
+    internal static List<DictionaryEntry> Load(UiStrings strings)
     {
-        var defaults = Defaults();
-        var settings = LoadSettings(defaults);
+        var defaults = Defaults(strings);
+        var settings = LoadSettings(defaults, strings);
         return EnabledEntries(defaults, settings);
     }
 
@@ -46,14 +46,14 @@ internal static class CorrectionDictionary
             !customKeys.Contains(entry.Key) && !settings.DisabledDefaults.Contains(entry.Key))).ToList();
     }
 
-    internal static DictionarySettings LoadSettings(IReadOnlyList<DictionaryEntry> defaults)
+    internal static DictionarySettings LoadSettings(IReadOnlyList<DictionaryEntry> defaults, UiStrings strings)
     {
         if (!File.Exists(SettingsPath)) return new([], []);
         using var document = JsonDocument.Parse(File.ReadAllText(SettingsPath));
-        return ReadSettings(document.RootElement, defaults);
+        return ReadSettings(document.RootElement, defaults, strings);
     }
 
-    internal static DictionarySettings ReadSettings(JsonElement root, IReadOnlyList<DictionaryEntry> defaults)
+    internal static DictionarySettings ReadSettings(JsonElement root, IReadOnlyList<DictionaryEntry> defaults, UiStrings? strings = null)
     {
         DictionarySettings? settings;
         if (root.ValueKind == JsonValueKind.Array)
@@ -78,10 +78,49 @@ internal static class CorrectionDictionary
         }
 
         if (settings is not { Custom: not null, DisabledDefaults: not null })
-            throw new InvalidDataException("Invalid correction dictionary.");
+            throw new InvalidDataException((strings ?? UiStrings.For(null)).InvalidDictionary);
         if (settings.DisabledDefaults.Remove(LegacyPastTense.Key))
             settings.DisabledDefaults.Add(PastTenseKey);
         return settings;
+    }
+
+    private sealed record CustomDictionaryFile(int Version, List<DictionaryEntry> Entries);
+
+    private static readonly JsonSerializerOptions TransferOptions = new()
+    {
+        WriteIndented = true,
+        IgnoreReadOnlyProperties = true,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(
+            System.Text.Unicode.UnicodeRanges.BasicLatin, System.Text.Unicode.UnicodeRanges.HangulSyllables),
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+    };
+
+    internal static Task ExportCustomAsync(Stream stream, List<DictionaryEntry> custom) =>
+        JsonSerializer.SerializeAsync(stream, new CustomDictionaryFile(1, custom), TransferOptions);
+
+    internal static async Task<List<DictionaryEntry>> ReadCustomAsync(Stream stream)
+    {
+        var file = await JsonSerializer.DeserializeAsync<CustomDictionaryFile>(stream, TransferOptions);
+        if (file is not { Version: 1 } || file.Entries.Any(entry => entry is null ||
+            !Enum.IsDefined(entry.Action) || !Enum.IsDefined(entry.Kind) || !ValidExpressions(entry)))
+            throw new InvalidDataException();
+        return file.Entries;
+    }
+
+    internal static bool ValidExpressions(DictionaryEntry entry) =>
+        !string.IsNullOrWhiteSpace(entry.Target) && entry.Target == entry.Target.Trim() &&
+        entry.Target.IndexOfAny(['\r', '\n']) < 0 && entry.Replacement.IndexOfAny(['\r', '\n']) < 0 &&
+        (entry.Action != DictionaryAction.Replace || (!string.IsNullOrWhiteSpace(entry.Replacement) &&
+            entry.Replacement == entry.Replacement.Trim() && entry.Target != entry.Replacement));
+
+    internal static int MergeCustom(List<DictionaryEntry> custom, IEnumerable<DictionaryEntry> imported)
+    {
+        var keys = custom.Select(entry => entry.Key).ToHashSet();
+        var previousCount = custom.Count;
+        custom.AddRange(imported.Where(entry => keys.Add(entry.Key)));
+        return custom.Count - previousCount;
     }
 
     internal static void Save(DictionarySettings settings)

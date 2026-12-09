@@ -401,7 +401,7 @@ internal sealed class SpellCheckSession
         {
             Status = PluginStatus.Ok,
             Message = _strings.Format(_strings.AppliedFormat, changedParagraphs),
-            UndoDescription = "Korean Spell Check",
+            UndoDescription = _strings.Title,
             Subtitle = new PluginSubtitle
             {
                 Format = _request.Subtitle.Format,

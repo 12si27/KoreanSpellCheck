@@ -34,8 +34,9 @@ suggestion.
 - **Apply selected** applies the checked rows as one undo step. Timing,
   styles, tags and line breaks are kept.
 
-The window is in Korean when Subtitle Edit's UI language is Korean, and in
-English otherwise.
+The window follows Subtitle Edit's UI language. English and Korean are
+included in [`Localization`](Localization/); other languages fall back to
+English until a `<Language>.json` translation is added.
 
 ## How it works
 

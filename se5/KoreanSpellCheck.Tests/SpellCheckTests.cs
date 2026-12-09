@@ -261,6 +261,36 @@ public sealed class SpellCheckTests
         Assert.Equal("Export custom dictionary", strings.ExportDictionaryTitle);
         Assert.Equal("1 rule in use", strings.RulesInUse(1));
         Assert.Equal("2 rules in use", strings.RulesInUse(2));
+        Assert.Equal("Korean Spell Check", UiStrings.For("Japanese").Title);
+    }
+
+    [Fact]
+    public void LocalizationFilesDefineEveryUiString()
+    {
+        var assembly = typeof(UiStrings).Assembly;
+        Dictionary<string, string> Read(string language)
+        {
+            using var stream = assembly.GetManifestResourceStream($"Localization.{language}.json");
+            Assert.NotNull(stream);
+            return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
+        }
+
+        var english = Read("English");
+        var korean = Read("Korean");
+        Assert.Equal(english.Keys.Order(), korean.Keys.Order());
+        Assert.All(english.Concat(korean), pair => Assert.False(string.IsNullOrWhiteSpace(pair.Value), pair.Key));
+
+        var keys = typeof(UiStrings)
+            .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                           System.Reflection.BindingFlags.NonPublic)
+            .Where(property => property.PropertyType == typeof(string))
+            .Select(property => property.Name)
+            .Concat(Enum.GetValues<SuggestionReason>()
+                .Where(reason => reason is not (SuggestionReason.Dictionary or SuggestionReason.WordBoundary))
+                .Select(reason => "Reason" + reason))
+            .Append("ReasonSpacing")
+            .Append("RulesInUseOne");
+        Assert.All(keys, key => Assert.Contains(key, english.Keys));
     }
 
     [Fact]

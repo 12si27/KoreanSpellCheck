@@ -15,10 +15,13 @@ public sealed class SubtitleSpacingRegressionTests
             new(4, 1, "거", "NNB", 0),
             new(4, 1, "ᆫ", "JX", 0),
         ];
-        var suggestion = Assert.Single(KiwiCandidates.Filter(text, tokens,
-            KiwiCandidates.Spacing(text, "얹혀 사는 건")));
-        Assert.Equal(4, suggestion.Range.Start);
-        Assert.Equal(SuggestionReason.EndingNoun, suggestion.Reason);
+        var analysis = Assert.Single(AnalysisText.FromCue(0, text));
+        var suggestions = KiwiCandidates.Filter(text, tokens, KiwiCandidates.Spacing(text, "얹혀 사는 건"))
+            .ToDictionary(candidate => candidate.Range.Start);
+        // The compound verb boundary is only an ambiguous suggestion.
+        Assert.True(KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, suggestions[2]));
+        Assert.False(KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, suggestions[4]));
+        Assert.Equal(SuggestionReason.EndingNoun, suggestions[4].Reason);
     }
 
     [Theory]
@@ -28,8 +31,9 @@ public sealed class SubtitleSpacingRegressionTests
     public void DoesNotSplitOnceAfterDasi(string text, int start)
     {
         Morpheme[] tokens = [new(start, 1, "한", "MM", 0), new(start + 1, 1, "번", "NNB", 0)];
-        Assert.Empty(KiwiCandidates.Filter(text, tokens,
-            [new("kiwi.spacing", IssueKind.Spacing, new(start + 1, 0), " ")]));
+        var candidates = CorrectionDictionary.Apply(text, tokens, KiwiCandidates.Filter(text, tokens,
+            [new("kiwi.spacing", IssueKind.Spacing, new(start + 1, 0), " ")]), CorrectionDictionary.Defaults());
+        Assert.DoesNotContain(candidates, candidate => candidate.Range == new TextRange(start + 1, 0));
     }
 
     [Theory]
@@ -63,7 +67,6 @@ public sealed class SubtitleSpacingRegressionTests
     [InlineData("있고|말고\n다음 이야기", "고", "EC", "말", "VV", true)]
     [InlineData("안좋고|말고!", "고", "EC", "말", "VV", true)]
     [InlineData("먹고|말고는 네 자유야.", "고", "EC", "말", "VV", false)]
-    [InlineData("동굴할|망을 봤어.", "ᆯ", "ETM", "망", "NNG", true)]
     [InlineData("멋져|보이더라.", "어", "EC", "보이", "VV", false)]
     [InlineData("그래|보여?", "어", "EC", "보이", "VV", false)]
     [InlineData("갇혀|지내는", "어", "EC", "지내", "VV", false)]
@@ -71,8 +74,6 @@ public sealed class SubtitleSpacingRegressionTests
     [InlineData("껴|앉은 모습", "어", "EC", "앉", "VV", true)]
     [InlineData("먹고|갔다.", "고", "EC", "가", "VV", false)]
     [InlineData("꿈에서|본", "에서", "JKB", "보", "VV", false)]
-    [InlineData("앞에|선 말이다", "에", "JKB", "서", "VV", true)]
-    [InlineData("앞에|선다", "에", "JKB", "서", "VV", false)]
     [InlineData("이|걸로 비모는", "이", "MM", "걸", "NNG", true)]
     [InlineData("그|게 좋아", "그", "MM", "게", "NNG", true)]
     [InlineData("저|건 뭐야", "저", "MM", "건", "NNG", true)]
@@ -456,32 +457,6 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
-    [InlineData("본모습을", "본", "MM", "모습", 2, true)]
-    [InlineData("긴팔을", "ᆫ", "ETM", "팔", 1, true)]
-    [InlineData("본책을", "ᆫ", "ETM", "책", 1, false)]
-    [InlineData("긴머리를", "ᆫ", "ETM", "머리", 2, false)]
-    public void ProtectsEstablishedJoinedWords(string text, string leftForm, string leftTag,
-        string rightForm, int rightLength, bool expected)
-    {
-        var analysis = Assert.Single(AnalysisText.FromCue(0, text));
-        Morpheme[] tokens = [new(0, 1, leftForm, leftTag, 0), new(1, rightLength, rightForm, "NNG", 0)];
-        var candidate = Assert.Single(KiwiCandidates.Filter(text, tokens,
-            KiwiCandidates.Spacing(text, text.Insert(1, " "))));
-        Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
-    }
-
-    [Fact]
-    public void KeepsJoinedHanMadiAsAmbiguous()
-    {
-        var analysis = Assert.Single(AnalysisText.FromCue(0, "한마디도 못했다"));
-        Morpheme[] tokens = [new(0, 1, "한", "MM", 0), new(1, 2, "마디", "NNG", 0),
-            new(3, 1, "도", "JX", 0)];
-        var candidate = Assert.Single(KiwiCandidates.Filter(analysis.Text, tokens,
-            KiwiCandidates.Spacing(analysis.Text, "한 마디도 못했다")));
-        Assert.True(KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
-    }
-
-    [Theory]
     [InlineData("할만하다", 2)]
     [InlineData("할만 하다", 3)]
     public void TreatsIncompleteManhadaSplitAsAmbiguous(string text, int haStart)
@@ -536,6 +511,7 @@ public sealed class SubtitleSpacingRegressionTests
     [InlineData("찾앗을런지", "찾", "었", "았")]
     [InlineData("먹엇어", "먹", "았", "었")]
     [InlineData("먹앗어", "먹", "었", "었")]
+    [InlineData("얇앗다", "얇", "었", "았")]
     [InlineData("찾았어", "찾", "었", null)]
     [InlineData("돕앗어", "돕", "었", null)]
     public void DoesNotIntroduceIncorrectPastEndingVowels(string text, string stem,

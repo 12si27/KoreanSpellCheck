@@ -140,8 +140,9 @@ internal static class CorrectionDictionary
     {
         var excluded = entries.Where(e => e.Action == DictionaryAction.Exclude && !string.IsNullOrEmpty(e.Target))
             .SelectMany(e => Matches(text, e.Target).Select(start => new TextRange(start, e.Target.Length))).ToList();
+        // An inserted space at either edge belongs to the neighbouring word, not the expression.
         bool Blocked(TextRange r) => excluded.Any(x => r.Length == 0
-            ? r.Start >= x.Start && r.Start <= x.End : r.Start < x.End && x.Start < r.End);
+            ? r.Start > x.Start && r.Start < x.End : r.Start < x.End && x.Start < r.End);
         var added = new List<Candidate>();
         foreach (var entry in entries.Where(e => e.Action == DictionaryAction.Replace &&
                      !string.IsNullOrEmpty(e.Target) && !string.IsNullOrEmpty(e.Replacement)))

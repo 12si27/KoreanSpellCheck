@@ -70,8 +70,9 @@ correction type and an optional explanation.
 Replacements appear in the preview for review. Matching is case-sensitive. By
 default it starts at an expression boundary and allows a following particle
 or ending when Kiwi recognizes it; a built-in entry can opt into matching
-inside an expression with `MatchInsideWord`. Exclusions protect overlapping
-suggestions. **Apply correction dictionary** turns both exclusions and
+inside an expression with `MatchInsideWord`. An exclusion hides suggestions
+that change the expression, including spaces inserted inside it, but not
+spaces at its edges. **Apply correction dictionary** turns both exclusions and
 replacements on or off.
 
 The dictionary, window position and preview options are stored in

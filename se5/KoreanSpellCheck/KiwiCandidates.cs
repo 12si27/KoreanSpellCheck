@@ -109,7 +109,7 @@ internal static partial class KiwiCandidates
             // a general conjugator.
             if (final != 0 && final is not (7 or 17 or 19 or 27) &&
                 !stem.Tag.EndsWith("-I", StringComparison.Ordinal))
-                return vowel is 0 or 8 ? "았" : "었";
+                return vowel is 0 or 2 or 8 ? "았" : "었";
         }
 
         // Without a reliable stem, do not silently change the vowel.
@@ -452,37 +452,12 @@ internal static partial class KiwiCandidates
         if (left is { Tag: "ETM", Form: "는" } && right is { Tag: "NNB", Form: "지" })
             return true;
 
-        // These joined forms can be pronouns (이걸로) or established compounds
-        // (한마디). Do not force a determiner/noun split in normal mode.
+        // These joined forms can be pronouns (이걸로). Do not force a
+        // determiner/noun split in normal mode.
         if (left is { Tag: "MM", Form: "이" or "그" or "저", TypoCost: 0 } &&
             right.Tag is "NNG" or "NNB" && right.Length == 1 &&
             text[boundary] is '거' or '걸' or '게' or '건' &&
             left.Length == 1 && text[boundary - 1].ToString() == left.Form)
-            return true;
-
-        if (left is { Tag: "MM", Form: "한", TypoCost: 0 } &&
-            right is { Tag: "NNG" or "NNB", Form: "마디", TypoCost: 0 } &&
-            text.AsSpan(left.Start, right.End - left.Start).SequenceEqual("한마디"))
-            return true;
-
-        // 본모습 is a prefixed word and 긴팔 can denote a garment. A
-        // determiner/adnominal analysis is not enough to split either.
-        // Keep the literal "본 모습"/"긴 팔" reading available in ambiguous mode.
-        if (left.TypoCost == 0 && right.TypoCost == 0 &&
-            right.Tag == "NNG" && left.Tag is "MM" or "ETM" &&
-            text.AsSpan(left.Start, right.End - left.Start).SequenceEqual("본모습"))
-            return true;
-
-        if (left is { Tag: "ETM", TypoCost: 0 } && right is { Tag: "NNG", Form: "팔", TypoCost: 0 } &&
-            text.AsSpan(left.Start, right.End - left.Start).SequenceEqual("긴팔"))
-            return true;
-
-        // 에선 may be 에서는, not 에 + 서다. Keep the possible split
-        // available for the literal standing interpretation (앞에 선 사람).
-        if (left is { Tag: "JKB", Form: "에", TypoCost: 0 } &&
-            right is { Tag: "VV", Form: "서", TypoCost: 0 } &&
-            text[boundary - 1] == '에' && text[boundary] == '선' &&
-            (boundary + 1 == text.Length || !char.IsLetterOrDigit(text[boundary + 1])))
             return true;
 
         if (left.Tag == "ETM" && right.Tag == "NNB" &&
@@ -500,11 +475,6 @@ internal static partial class KiwiCandidates
         if (left is { Tag: "EC" or "EF", Form: "고" } && right.Form == "말" &&
             text.AsSpan(boundary).StartsWith("말고", StringComparison.Ordinal) &&
             IsAtUtteranceEnd(analysis, boundary + 2))
-            return true;
-
-        // Kiwi can split the dialectal noun 할망 as 하 + ㄹ + 망, even
-        // in a name it has never seen as a proper noun.
-        if (left.Tag == "ETM" && right is { Tag: "NNG", Form: "망" } && text[boundary - 1] == '할')
             return true;
 
         // -을 만하다 may be written together; splitting only before 만
@@ -567,19 +537,6 @@ internal static partial class KiwiCandidates
         {
             return false;
         }
-
-        // Preserve the established compound 얹혀살다, including inflections
-        // such as 얹혀사는 and 얹혀살았다, even when Kiwi splits it.
-        if (left is { Tag: "EC", Form: "어" } && IsPredicate(right) &&
-            (right.Form is "사" or "살") &&
-            text.AsSpan(0, gap.Start).EndsWith("얹혀", StringComparison.Ordinal))
-            return false;
-
-        // 다시 한번 is conventionally written with 한번 joined. Do not
-        // turn 다시한번 into 다시한 번; the dictionary can fix the other gap.
-        if (left is { Tag: "MM", Form: "한" } && right.Form == "번" &&
-            text.AsSpan(0, left.Start).TrimEnd().EndsWith("다시", StringComparison.Ordinal))
-            return false;
 
         // Protect valid fused demonstratives, and don't mask a spelling error
         // with a misleading insertion (such as '몇 일' or '왠 일').

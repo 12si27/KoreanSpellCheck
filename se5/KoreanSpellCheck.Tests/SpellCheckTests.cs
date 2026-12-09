@@ -100,6 +100,18 @@ public sealed class SpellCheckTests
         Assert.Empty(CorrectionDictionary.Apply("그시절", [], [spacing], entries));
     }
 
+    [Theory]
+    [InlineData("그냥얹혀살래", 2)]
+    [InlineData("얹혀살래요말고", 3)]
+    public void DictionaryExclusionLeavesSpacingAtItsEdges(string text, int start)
+    {
+        var entries = new[] { new DictionaryEntry(DictionaryAction.Exclude, "얹혀살") };
+        var spacing = new Candidate("kiwi", IssueKind.Spacing, new TextRange(start, 0), " ");
+        Assert.Equal(spacing, Assert.Single(CorrectionDictionary.Apply(text, [], [spacing], entries)));
+        var inside = spacing with { Range = new TextRange(text.IndexOf("얹혀살") + 2, 0) };
+        Assert.Empty(CorrectionDictionary.Apply(text, [], [inside], entries));
+    }
+
     [Fact]
     public void ExplainsAcceptedSpacingFromTheAnalyzedBoundary()
     {

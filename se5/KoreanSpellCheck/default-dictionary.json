@@ -743,6 +743,10 @@
     "Reason": "‘다시 한번’의 ‘한번’은 붙여 쓰고 ‘다시’와는 띄어 씁니다."
   },
   {
+    "Action": "Exclude",
+    "Target": "다시 한번"
+  },
+  {
     "Action": "Replace",
     "Target": "더이상",
     "Replacement": "더 이상",

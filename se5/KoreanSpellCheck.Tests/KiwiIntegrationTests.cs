@@ -472,7 +472,6 @@ public sealed class KiwiIntegrationTests
         // when the ambiguous expression is tested in isolation.
         (string Original, string ExpectedFragment)[] cases =
         [
-            ("문 앞에선 말이다", "앞에선 말이다"),
             ("저 밖에서 그토록 찾던걸 찾앗을런지", "찾았"),
             ("둘이 탈거야 안탈거야?", "탈 거야 안 탈 거야?"),
             ("통합 포드가 모든 에너지를 흡수하는걸\n막는 방법은 연결을 끊는 것 뿐이야",

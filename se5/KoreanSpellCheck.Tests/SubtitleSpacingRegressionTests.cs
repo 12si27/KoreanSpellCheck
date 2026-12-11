@@ -470,6 +470,30 @@ public sealed class SubtitleSpacingRegressionTests
     }
 
     [Theory]
+    [InlineData("없는데 뭘 해?", "없", null, true)]
+    [InlineData("재미없는데.", "재미없", null, true)]
+    [InlineData("없는데요.", "없", "JX", true)]
+    [InlineData("없는데가 없어.", "없", "JKS", false)]
+    [InlineData("없는데서 울었어.", "없", "JKB", false)]
+    [InlineData("있는데 뭘 해?", "있", null, false)]
+    public void TreatsEopneundeWithoutParticleAsAmbiguous(string text, string stem, string? particle,
+        bool expected)
+    {
+        var analysis = Assert.Single(AnalysisText.FromCue(0, text));
+        var boundary = stem.Length + 1;
+        var tokens = new List<Morpheme>
+        {
+            new(0, stem.Length, stem, "VA", 0), new(stem.Length, 1, "는", "ETM", 0),
+            new(boundary, 1, "데", "NNB", 0),
+        };
+        if (particle is not null)
+            tokens.Add(new(boundary + 1, 1, text[boundary + 1].ToString(), particle, 0));
+        var candidate = new Candidate("kiwi.spacing", IssueKind.Spacing, new(boundary, 0), " ",
+            SuggestionReason.EndingNoun);
+        Assert.Equal(expected, KiwiCandidates.IsRiskyJoinedBoundary(analysis, tokens, candidate));
+    }
+
+    [Theory]
     [InlineData("꿰...")]
     [InlineData("꿰…")]
     [InlineData("말 그대로 꿰...")]

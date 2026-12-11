@@ -472,6 +472,16 @@ internal static partial class KiwiCandidates
                 return true;
         }
 
+        // Kiwi favors ETM + 데 after 없- even for the connective/final -는데
+        // (없는데 어떡해, 재미없는데요.). Keep it unless a particle marks the noun.
+        if (left is { Tag: "ETM", Form: "는", TypoCost: 0 } &&
+            right is { Tag: "NNB", Form: "데", Length: 1, TypoCost: 0 } &&
+            tokens.Any(token => token.End == left.Start && token.TypoCost == 0 &&
+                token.Tag.StartsWith("VA", StringComparison.Ordinal) && token.Form.EndsWith('없')) &&
+            !tokens.Any(token => token.Start == right.End && token is not { Tag: "JX", Form: "요" } &&
+                (token.Tag.StartsWith('J') || token.Tag == "VCP")))
+            return true;
+
         if (left is { Tag: "EC" or "EF", Form: "고" } && right.Form == "말" &&
             text.AsSpan(boundary).StartsWith("말고", StringComparison.Ordinal) &&
             IsAtUtteranceEnd(analysis, boundary + 2))

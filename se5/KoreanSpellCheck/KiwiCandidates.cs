@@ -432,6 +432,18 @@ internal static partial class KiwiCandidates
                 text.AsSpan(ending.End, noun.Start - ending.End).IndexOfAnyExcept(' ') < 0));
     }
 
+    // A particle or copula after 데 marks it as a noun (없는 데로, 없는 데가).
+    // 요, 도 and 이 + 요 can instead continue the ending (-는데요, -는데도).
+    private static bool IsNounMarker(IReadOnlyList<Morpheme> tokens, Morpheme token)
+    {
+        if (token is { Tag: "JX", Form: "요" or "도" })
+            return false;
+        if (token.Tag == "VCP")
+            return !tokens.Any(next => next != token && next.Start >= token.Start && next.Start <= token.End &&
+                next is { Form: "요", Tag: "EC" or "EF" });
+        return token.Tag.StartsWith('J');
+    }
+
     // These are ambiguity signals, not unconditional spelling rules. Keep
     // the suggestions available when the user explicitly includes ambiguous ones.
     internal static bool IsRiskyJoinedBoundary(AnalysisText analysis, IReadOnlyList<Morpheme> tokens,
@@ -472,14 +484,15 @@ internal static partial class KiwiCandidates
                 return true;
         }
 
-        // Kiwi favors ETM + 데 after 없- even for the connective/final -는데
-        // (없는데 어떡해, 재미없는데요.). Keep it unless a particle marks the noun.
+        // Kiwi favors ETM + 데 after 없-/있- adjectives even for the connective
+        // or final -는데(도) (없는데 어떡해, 재밌는데 왜, 없는데도, 없는데요.).
+        // Keep it unless a particle or copula marks the noun (없는 데로).
         if (left is { Tag: "ETM", Form: "는", TypoCost: 0 } &&
             right is { Tag: "NNB", Form: "데", Length: 1, TypoCost: 0 } &&
             tokens.Any(token => token.End == left.Start && token.TypoCost == 0 &&
-                token.Tag.StartsWith("VA", StringComparison.Ordinal) && token.Form.EndsWith('없')) &&
-            !tokens.Any(token => token.Start == right.End && token is not { Tag: "JX", Form: "요" } &&
-                (token.Tag.StartsWith('J') || token.Tag == "VCP")))
+                token.Tag.StartsWith("VA", StringComparison.Ordinal) &&
+                token.Form[^1] is '없' or '있' or '밌') &&
+            !tokens.Any(token => token.Start == right.End && IsNounMarker(tokens, token)))
             return true;
 
         if (left is { Tag: "EC" or "EF", Form: "고" } && right.Form == "말" &&

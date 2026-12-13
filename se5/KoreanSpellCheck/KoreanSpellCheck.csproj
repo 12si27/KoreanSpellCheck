@@ -13,6 +13,7 @@
     <PackageReference Include="Optris.Icons.Avalonia" Version="12.2.1" />
     <PackageReference Include="Optris.Icons.Avalonia.MaterialDesign" Version="12.2.1" />
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
+    <None Update="icon.svg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <None Update="kiwi-licenses/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <EmbeddedResource Include="default-dictionary.json" LogicalName="KoreanSpellCheck.default-dictionary.json" />
     <InternalsVisibleTo Include="KoreanSpellCheck.Tests" />

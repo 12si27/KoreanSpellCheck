@@ -183,8 +183,9 @@ jobs:
           test -f "KoreanSpellCheck/$BUILD_EXE"
           test -f KoreanSpellCheck/kiwi-licenses/LICENSE
           test -f KoreanSpellCheck/kiwi-licenses/NOTICE
+          test -f KoreanSpellCheck/icon.svg
           jq -e --arg os "$BUILD_OS" --arg exe "$BUILD_EXE" \
-            '.executables == {($os): $exe} and (has("runtime") or has("entry") | not)' \
+            '.executables == {($os): $exe} and .icon == "icon.svg" and (has("runtime") or has("entry") | not)' \
             KoreanSpellCheck/plugin.json
           zip -qr "$GITHUB_WORKSPACE/KoreanSpellCheck-$BUILD_RID.zip" KoreanSpellCheck
 

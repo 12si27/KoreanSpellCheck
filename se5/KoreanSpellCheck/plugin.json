@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "author": "12시27분 (@12si27)",
   "url": "https://github.com/12si27/KoreanSpellCheck",
+  "icon": "icon.svg",
   "menu": "SpellCheck",
   "minSeVersion": "5.4.0",
   "runtime": "dotnet",

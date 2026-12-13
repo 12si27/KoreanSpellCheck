@@ -164,6 +164,41 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
+    public void KeepsEopneundeEndingsByDefault()
+    {
+        (string Original, string Expected)[] examples =
+        [
+            ("유령이라곤\n눈 씻고 봐도 없는데.", "유령이라곤\n눈 씻고 봐도 없는데."),
+            ("될 리가 없는데 어떡하려고?", "될 리가 없는데 어떡하려고?"),
+            ("돈이 없는데 어떻게 사?", "돈이 없는데 어떻게 사?"),
+            ("재미없는데 그만 보자.", "재미없는데 그만 보자."),
+            ("아무것도 없는데?", "아무것도 없는데?"),
+            ("돈이 없는데요.", "돈이 없는데요."),
+            ("시간이 없는데,\n빨리 가자.", "시간이 없는데,\n빨리 가자."),
+            ("돈이 없는데도 샀어.", "돈이 없는데도 샀어."),
+            ("없는데도요.", "없는데도요."),
+            ("없는데요, 그건.", "없는데요, 그건."),
+            ("재밌는데 왜?", "재밌는데 왜?"),
+            ("돈도 없는데다가 시간도 없어.", "돈도 없는 데다가 시간도 없어."),
+            ("사람 없는데로 가자.", "사람 없는 데로 가자."),
+            ("없는데가 없어.", "없는 데가 없어."),
+            ("아무도 없는데서 울었어.", "아무도 없는 데서 울었어."),
+            ("이걸 만드는데 3일 걸렸어.", "이걸 만드는 데 3일 걸렸어."),
+            ("사람 많은데서 그러지 마.", "사람 많은 데서 그러지 마."),
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = examples.Select(example => new PluginParagraph { Text = example.Original }).ToList(),
+            },
+        });
+
+        var output = session.Apply(session.Check(default)).Subtitle!.Paragraphs!;
+        Assert.Equal(examples.Select(example => example.Expected), output.Select(paragraph => paragraph.Text));
+    }
+
+    [KiwiFact]
     public void PreservesReportedEndingsEvenWhenShowingAmbiguousSuggestions()
     {
         (string Original, string Expected)[] examples =
